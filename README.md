@@ -1,0 +1,50 @@
+# Kroma — Calculadora de impressão 3D
+
+## Executar localmente
+
+Com o Node.js 24 instalado, abra o terminal na pasta do projeto e execute:
+
+```powershell
+node server.js
+```
+
+Abra [Kroma no navegador](http://127.0.0.1:3000), selecione **Entrar** e depois **Criar conta**. O servidor cria o banco SQLite em `data/kroma.sqlite` no primeiro início. Por padrão, o site fica disponível neste computador. As taxas por canal são lembradas no navegador, separadas por conta.
+
+A calculadora também pode ser usada sem conta. Os cálculos feitos nessa condição ficam no histórico local. Para trazer registros antigos, abra o endereço original (inclusive `dist/index.html` se usava o arquivo diretamente), selecione **Histórico** e **Exportar histórico local**. Entre na conta na versão com servidor e selecione **Importar arquivo de histórico**. Para registros locais do mesmo endereço, use **Importar do navegador**.
+
+Informe peso, tempo, mão de obra e custos adicionais para uma peça. A reserva para falhas incide sobre os custos de produção. O preço é o custo com reserva mais a taxa fixa, dividido por 1 menos a taxa percentual e a margem. As taxas e a margem são percentuais do preço de venda.
+
+A Shopee e o Mercado Livre têm condições de cobrança variáveis. Informe manualmente as taxas aplicáveis; elas não são obtidas automaticamente das plataformas e custos de frete devem ser considerados conforme o anúncio. O último valor informado é guardado por canal neste navegador.
+
+O histórico permite buscar, filtrar, editar e duplicar. Editar substitui o registro anterior; use duplicar para conservar uma cópia.
+
+Informe a **Quantidade de peças** para ver os custos, o tempo, as taxas e o lucro do pedido inteiro. O preço editável continua sendo por peça. Nos custos adicionais, escolha **Por peça** para multiplicar pela quantidade ou **Por pedido** para cobrar uma única vez.
+
+Na tela **Filamentos**, cadastre cada rolo com nome, material (PLA ou PETG), cor RGB e peso atual em gramas. Use o lápis para editar o peso e a lixeira para excluir um rolo. O estoque é salvo na conta quando você está conectado, ou neste navegador quando usa o site sem login.
+
+Em **Administração**, selecione o mês e cadastre suas vendas e despesas. Cada venda registra quantidade, preço e custo por peça. O painel calcula o faturamento, o custo das peças, as despesas, o saldo e a margem, e compara o faturamento com a meta do mês. Sem login, os lançamentos ficam neste navegador.
+
+## Disponibilizar em outros dispositivos
+
+Hospede o servidor atrás de HTTPS e configure `KROMA_SECURE_COOKIE=1`. Por padrão, o processo escuta em `127.0.0.1:3000`. Use `HOST` e `PORT` para ajustar a escuta à hospedagem e mantenha `KROMA_DB` apontando para um volume persistente e privado, com backup.
+
+## Usar o Supabase
+
+1. No SQL Editor do projeto, execute `supabase/migrations/20261203000100_kroma_calculations.sql`. A tabela usa Row Level Security para que cada conta só possa consultar e alterar seus próprios cálculos.
+2. Copie `.env.example` para `.env` e preencha a URL e a chave **Publishable** do projeto. Uma chave legada `anon` também funciona. A chave vai para o navegador, portanto não use `service_role` nem uma chave secreta.
+3. No Supabase, acesse **Authentication → Sign In / Providers → Email**. Mantenha o provedor de e-mail ativo, desative **Confirm email** e salve. Com isso, o cadastro já abre uma sessão e leva ao histórico.
+4. Reinicie com `node server.js`. Ao selecionar **Salvar cálculo**, o registro é guardado no Supabase e pode ser acessado ao entrar novamente na mesma conta.
+
+Para habilitar o estoque por conta, execute `supabase/migrations/20261204000100_kroma_filaments.sql` e depois `supabase/migrations/20261204000200_kroma_filaments_delete.sql` no SQL Editor. As políticas permitem consultar, cadastrar, atualizar o peso e excluir rolos da própria conta.
+
+Para guardar os lançamentos e metas da Administração na conta, execute também `supabase/migrations/20261204000300_kroma_administration.sql` no SQL Editor. Cada conta só acessa seus próprios registros.
+
+Para salvar a situação dos rolos no estoque da conta, execute `supabase/migrations/20261204000400_kroma_filament_status.sql` no SQL Editor. Os rolos já cadastrados passam a aparecer como **Em uso** e podem ser editados na tela de Filamentos.
+
+Contas do SQLite precisam de um novo cadastro no Supabase. Para levar os cálculos, exporte o histórico da conta no modo SQLite antes de mudar a configuração, depois entre na conta nova e importe o arquivo pelo Histórico. O arquivo SQLite pode ser mantido como backup.
+
+ 
+## Adicionar uma tela
+
+Em `dist/index.html`, crie uma seção com `id` único, `data-page-title` e `hidden`. Inclua no menu um link com a classe `nav` e o `href` apontando para o ID da seção, como `#guia`. A navegação reconhece a nova tela automaticamente.
+
