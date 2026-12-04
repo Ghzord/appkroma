@@ -1,0 +1,259 @@
+'use strict';
+
+async function connectSupabase(config) {
+  if (!window.supabase) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+      script.integrity = 'sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ';
+      script.crossOrigin = 'anonymous';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Não foi possível carregar a conexão com o Supabase.'));
+      document.head.append(script);
+    });
+  }
+
+  const client = window.supabase.createClient(config.url, config.key);
+  const table = () => client.from('kroma_calculations');
+  const columns = 'id,calculated_at,data';
+  const profile = account => account ? {
+    id: account.id,
+    email: account.email,
+    name: typeof account.user_metadata?.name === 'string' ? account.user_metadata.name : account.email
+  } : null;
+
+  function unwrap(result) {
+    if (!result.error) return result.data;
+    const code = result.error.code;
+    const messages = {
+      invalid_credentials: 'E-mail ou senha incorretos.',
+      email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
+      user_already_exists: 'Este e-mail já está cadastrado.',
+      weak_password: 'Escolha uma senha mais forte.',
+      over_email_send_rate_limit: 'Aguarde antes de solicitar outro e-mail.',
+      over_request_rate_limit: 'Muitas tentativas. Aguarde e tente novamente.',
+      PGRST205: 'A tabela de estoque ainda precisa ser configurada no Supabase.',
+      23514: 'Confira os valores informados.'
+    };
+    throw new Error(messages[code] || 'Não foi possível concluir a operação no Supabase.');
+  }
+
+  function record(row) {
+    return { ...row.data, id: row.id, date: row.calculated_at };
+  }
+
+  function calculation(input) {
+    const { values, market = 'Venda direta', extras, price, cost } = input || {};
+    const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor',
+      'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other'];
+    const validValue = value => (typeof value === 'string' && value.length <= 500) || Number.isFinite(value);
+    if (!values || typeof values !== 'object' || Array.isArray(values) ||
+      (values.name !== undefined && typeof values.name !== 'string') ||
+      (values.laborScope !== undefined && !['unit', 'order'].includes(values.laborScope)) ||
+      !['Venda direta', 'Shopee', 'Mercado Livre'].includes(market) ||
+      !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0 ||
+      (extras !== undefined && (!Array.isArray(extras) || extras.length > 200 ||
+        extras.some(item => typeof item?.name !== 'string' || item.name.length > 500 ||
+          !validValue(item.amount) || (item.scope !== undefined && !['unit', 'order'].includes(item.scope)))))) {
+      throw new Error('Há dados inválidos no cálculo.');
+    }
+    const clean = {};
+    for (const field of fields) {
+      if (values[field] === undefined) continue;
+      if (!validValue(values[field])) throw new Error('Há dados inválidos no cálculo.');
+      clean[field] = values[field];
+    }
+    return { values: clean, market, extras, price, cost };
+  }
+
+  async function list(owner) {
+    const { count } = await table().select('id', { count: 'exact', head: true }).eq('user_id', owner).throwOnError();
+    if (!count) return [];
+    const records = [];
+    const batchSize = 100;
+    for (let offset = 0; offset < count;) {
+      const result = await table().select(columns).eq('user_id', owner)
+        .order('calculated_at', { ascending: false }).order('id', { ascending: false })
+        .range(offset, offset + batchSize - 1);
+      const rows = unwrap(result);
+      if (!rows.length) break;
+      records.push(...rows.map(record));
+      offset += rows.length;
+    }
+    return records;
+  }
+
+  async function importRows(owner, items) {
+    if (!Array.isArray(items) || items.length > 2000) {
+      throw new Error('Selecione um arquivo de histórico válido com até 2.000 cálculos.');
+    }
+    const rows = new Map();
+    for (const item of items) {
+      const date = Date.parse(item?.date);
+      if (typeof item?.id !== 'string' || !item.id || item.id.length > 128 || !Number.isFinite(date)) {
+        throw new Error('O arquivo contém um cálculo inválido.');
+      }
+      const payload = calculation(item);
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(item.id));
+      const id = 'import-' + [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+      if (!rows.has(id)) rows.set(id, { id, user_id: owner, calculated_at: new Date(date).toISOString(), data: payload });
+    }
+    if (!rows.size) return 0;
+    const result = await table().upsert([...rows.values()], {
+      onConflict: 'user_id,id', ignoreDuplicates: true, count: 'exact'
+    });
+    unwrap(result);
+    return result.count ?? 0;
+  }
+
+  async function filamentRequest(path, method, body, owner) {
+    const stock = () => client.from('kroma_filaments');
+    const columns = 'id,name,material,color,grams,status';
+    if (path === 'filaments' && method === 'GET') {
+      const filaments = [];
+      for (let offset = 0;;) {
+        const rows = unwrap(await stock().select(columns).eq('user_id', owner)
+          .order('name').order('id').range(offset, offset + 99));
+        if (!rows.length) return { filaments };
+        filaments.push(...rows);
+        offset += rows.length;
+      }
+    }
+    if (path === 'filaments' && method === 'POST') {
+      const { name, material, color, grams, status = 'in_use' } = body;
+      const filament = unwrap(await stock().insert({ user_id: owner, name, material, color, grams, status })
+        .select(columns).single());
+      return { filament };
+    }
+    const id = /^filaments\/([a-f0-9-]{36})$/.exec(path)?.[1];
+    if (id && method === 'PATCH') {
+      const changes = { grams: body.grams };
+      if (body.status !== undefined) changes.status = body.status;
+      const filament = unwrap(await stock().update(changes)
+        .eq('user_id', owner).eq('id', id).select(columns).maybeSingle());
+      if (filament) return { filament };
+    }
+    if (id && method === 'DELETE') {
+      const result = await stock().delete().eq('user_id', owner).eq('id', id).select('id').maybeSingle();
+      if (result.error?.code === '42501') {
+        throw new Error('A exclusão ainda precisa ser habilitada no Supabase com a migração de exclusão de filamentos.');
+      }
+      if (!unwrap(result)) {
+        const existing = unwrap(await stock().select('id').eq('user_id', owner).eq('id', id).maybeSingle());
+        if (existing) {
+          throw new Error('O Supabase bloqueou a exclusão. Aplique a migração de exclusão de filamentos.');
+        }
+      }
+      return {};
+    }
+    throw new Error('Filamento não encontrado.');
+  }
+
+  async function administrationRequest(path, method, body, owner) {
+    const table = () => client.from('kroma_admin_records');
+    const columns = 'id,kind,entry_date,name,amount_cents,unit_cost_cents,quantity';
+    const read = result => {
+      if (result.error?.code === 'PGRST205') {
+        throw new Error('A tabela da Administração ainda precisa ser configurada no Supabase.');
+      }
+      return unwrap(result);
+    };
+    const monthPattern = '(\\d{4}-(?:0[1-9]|1[0-2]))';
+    const period = new RegExp('^admin/' + monthPattern + '$').exec(path)?.[1];
+    if (period && method === 'GET') {
+      const [year, month] = period.split('-').map(Number);
+      const end = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+      const records = [];
+      for (let offset = 0;;) {
+        const rows = read(await table().select(columns).eq('user_id', owner)
+          .gte('entry_date', period + '-01').lt('entry_date', end)
+          .order('entry_date', { ascending: false }).order('id').range(offset, offset + 99));
+        if (!rows.length) return { records };
+        records.push(...rows);
+        offset += rows.length;
+      }
+    }
+    const goalMonth = new RegExp('^admin/goal/' + monthPattern + '$').exec(path)?.[1];
+    if (goalMonth && method === 'PUT') {
+      read(await table().upsert({
+        user_id: owner, id: 'goal-' + goalMonth, kind: 'goal',
+        entry_date: goalMonth + '-01', name: 'Meta de faturamento',
+        amount_cents: body.amount_cents, unit_cost_cents: 0, quantity: 1
+      }, { onConflict: 'user_id,id' }));
+      return {};
+    }
+    if (path === 'admin' && method === 'POST') {
+      read(await table().insert({ ...body, user_id: owner, id: crypto.randomUUID() }));
+      return {};
+    }
+    const id = /^admin\/([a-f0-9-]{36})$/.exec(path)?.[1];
+    if (id && method === 'PUT') {
+      const { kind, ...changes } = body;
+      const updated = read(await table().update(changes).eq('user_id', owner).eq('id', id)
+        .eq('kind', kind).select('id').maybeSingle());
+      if (updated) return {};
+    }
+    if (id && method === 'DELETE') {
+      const deleted = read(await table().delete().eq('user_id', owner).eq('id', id)
+        .neq('kind', 'goal').select('id').maybeSingle());
+      if (deleted) return {};
+    }
+    throw new Error('Lançamento não encontrado.');
+  }
+
+  return async function request(path, method, body, expectedUser) {
+    if (path === 'session') {
+      const { data, error } = await client.auth.getUser();
+      if (error?.name === 'AuthSessionMissingError') return { user: null };
+      if (error) unwrap({ error });
+      return { user: profile(data.user) };
+    }
+    if (path === 'register') {
+      const name = body.name?.trim();
+      if (!name) throw new Error('Informe seu nome.');
+      const data = unwrap(await client.auth.signUp({
+        email: body.email.trim(),
+        password: body.password,
+        options: { data: { name } }
+      }));
+      return { user: data.session ? profile(data.user) : null, confirmationRequired: !data.session };
+    }
+    if (path === 'login') {
+      const data = unwrap(await client.auth.signInWithPassword({ email: body.email.trim(), password: body.password }));
+      return { user: profile(data.user) };
+    }
+    if (path === 'logout') {
+      unwrap(await client.auth.signOut({ scope: 'local' }));
+      return {};
+    }
+
+    const { data } = await client.auth.getSession();
+    const owner = data?.session?.user?.id;
+    if (!owner || owner !== expectedUser?.id) {
+      throw new Error('A sessão mudou ou terminou. Recarregue a página e entre novamente.');
+    }
+    if (path === 'filaments' || path.startsWith('filaments/')) return filamentRequest(path, method, body, owner);
+    if (path === 'admin' || path.startsWith('admin/')) return administrationRequest(path, method, body, owner);
+    if (path === 'calculations/import' && method === 'POST') {
+      return { count: await importRows(owner, body.records) };
+    }
+    if (path === 'calculations' && method === 'GET') return { records: await list(owner) };
+    if (path === 'calculations' && method === 'POST') {
+      const row = { user_id: owner, id: crypto.randomUUID(), data: calculation(body) };
+      return { record: record(unwrap(await table().insert(row).select(columns).single())) };
+    }
+    const id = /^calculations\/([a-z0-9-]{1,80})$/.exec(path)?.[1];
+    if (id && method === 'PUT') {
+      const row = unwrap(await table().update({ data: calculation(body), calculated_at: new Date().toISOString() })
+        .eq('user_id', owner).eq('id', id).select(columns).maybeSingle());
+      if (!row) throw new Error('Cálculo não encontrado.');
+      return { record: record(row) };
+    }
+    if (id && method === 'DELETE') {
+      const row = unwrap(await table().delete().eq('user_id', owner).eq('id', id).select('id').maybeSingle());
+      if (!row) throw new Error('Cálculo não encontrado.');
+      return {};
+    }
+    throw new Error('Operação não encontrada.');
+  };
+}

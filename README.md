@@ -47,4 +47,3 @@ Contas do SQLite precisam de um novo cadastro no Supabase. Para levar os cálcul
 ## Adicionar uma tela
 
 Em `dist/index.html`, crie uma seção com `id` único, `data-page-title` e `hidden`. Inclua no menu um link com a classe `nav` e o `href` apontando para o ID da seção, como `#guia`. A navegação reconhece a nova tela automaticamente.
-

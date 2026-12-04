@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kroma | Início</title><link rel="icon" type="image/svg+xml" href="kroma-icon.svg"><link rel="stylesheet" href="uicons-regular-rounded.css"><link rel="stylesheet" href="style.css"></head><body>
+<header class="site-header">
+  <div class="topbar">
+    <a class="brand" href="#inicio"><img class="logo" src="kroma-icon.svg" width="40" height="40" alt=""><div><strong>Kroma</strong><small>Creative Lab</small></div></a>
+    <nav aria-label="Navegação principal">
+      <a class="nav active" href="#inicio" aria-current="page"><i class="fi fi-rr-home" aria-hidden="true"></i>Início</a>
+      <a class="nav" href="#calc"><i class="fi fi-rr-calculator" aria-hidden="true"></i>Calculadora</a>
+      <a class="nav" href="#filamentos"><i class="fi fi-rr-cube" aria-hidden="true"></i>Filamentos</a>
+      <a class="nav" href="#history"><i class="fi fi-rr-time-past" aria-hidden="true"></i>Histórico</a>
+      <a class="nav" href="#administracao"><i class="fi fi-rr-chart-line-up" aria-hidden="true"></i>Administração</a>
+      <a class="nav" href="#guia"><i class="fi fi-rr-book-alt" aria-hidden="true"></i>Guia</a>
+    </nav>
+    <div class="account-tools">
+      <a id="login-link" class="button secondary page-link" href="#entrar">Entrar</a>
+      <a id="account-link" class="account-link" href="#conta" hidden>
+        <span id="account-link-avatar" class="account-avatar" aria-hidden="true"></span>
+        <span>Minha conta</span>
+        <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </div>
+</header>
+<main><div class="content">
+<section id="inicio" data-page-title="Início">
+  <div class="home-intro">
+    <h1>Precifique suas impressões 3D</h1>
+    <p>Calcule o preço das suas impressões 3D e acompanhe suas precificações em um só lugar.</p>
+    <a class="button primary page-link" href="#calc">Abrir calculadora <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <h2>Ferramentas</h2>
+  <div class="page-grid">
+    <a class="card page-card" href="#calc">
+      <span class="icon" aria-hidden="true"><i class="fi fi-rr-calculator"></i></span>
+      <h3>Calculadora</h3>
+      <p>Estime o custo de uma peça e encontre um preço de venda para a sua margem.</p>
+    </a>
+    <a class="card page-card" href="#history">
+      <span class="icon" aria-hidden="true"><i class="fi fi-rr-time-past"></i></span>
+      <h3>Histórico</h3>
+      <p>Consulte, edite ou duplique seus cálculos salvos.</p>
+    </a>
+    <a class="card page-card" href="#filamentos">
+      <span class="icon" aria-hidden="true"><i class="fi fi-rr-cube"></i></span>
+      <h3>Filamentos</h3>
+      <p>Cadastre seus rolos e atualize o peso restante de cada um.</p>
+    </a>
+    <a class="card page-card" href="#administracao">
+      <span class="icon" aria-hidden="true"><i class="fi fi-rr-chart-line-up"></i></span>
+      <h3>Administração</h3>
+      <p>Registre vendas e despesas e acompanhe o faturamento do mês.</p>
+    </a>
+    <a class="card page-card" href="#guia">
+      <span class="icon" aria-hidden="true"><i class="fi fi-rr-book-alt"></i></span>
+      <h3>Guia de precificação</h3>
+      <p>Saiba quais dados reunir e como interpretar o preço sugerido.</p>
+    </a>
+  </div>
+</section>
+<section id="calc" data-page-title="Calculadora" hidden><div class="heading"><div><div class="eyebrow"><span></span> PRECIFICAÇÃO INTELIGENTE</div><h1>Quanto vale sua criação<span>?</span></h1><p>Calcule seus custos e encontre o preço certo para cada impressão.</p></div><button class="button secondary" id="example"><i class="fi fi-rr-magic-wand" aria-hidden="true"></i> Preencher exemplo</button></div><div class="layout"><div class="form-column"><div class="section-title"><div><span class="step">01</span><h2>Detalhes da impressão</h2><p>Comece com as informações da sua peça.</p></div></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-label"></i></span><div><h3>Identificação</h3><p>Para encontrar este cálculo depois.</p></div></div><div class="fields"><label>Nome do produto <input id="name" type="text" placeholder="Ex.: Suporte para celular"></label><label>Quantidade de peças <input id="quantity" type="number" min="1" max="1000000" step="1" value="1"></label></div></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-cube"></i></span><div><h3>Material e impressão</h3><p>Os custos principais da sua produção.</p></div></div><div class="fields"><label>Peso da peça por unidade <div class="input-wrap"><input id="weight" type="number" min="0" step="any" placeholder="0"><span>g</span></div><small>Inclua suportes e resíduos</small></label><label>Preço do filamento / kg <div class="input-wrap"><span>R$</span><input id="filament" type="number" min="0" step="any" placeholder="0,00"></div></label><div class="time-field"><span>Tempo de impressão por unidade</span><div class="time-inputs"><label>Dias<input id="days" type="number" min="0" step="1" placeholder="0"></label><label>Horas<input id="hours" type="number" min="0" step="1" placeholder="0"></label><label>Minutos<input id="minutes" type="number" min="0" step="1" placeholder="0"></label></div><small>1 dia equivale a 24 horas</small></div><label>Custo da impressora por hora <div class="input-wrap"><span>R$</span><input id="machine" type="number" min="0" step="any" placeholder="0,00"></div><small>Energia, manutenção e depreciação</small></label></div></div><div class="card additional-costs"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-add"></i></span><div><h3>Custos adicionais</h3><p>Escolha como cobrar cada custo.</p></div></div><div class="fields labor-cost"><label>Mão de obra <div class="input-wrap"><span>R$</span><input id="labor" type="number" min="0" step="any" placeholder="0,00"></div></label><label>Cobrança<span class="cost-select"><select id="labor-scope" class="cost-scope" aria-label="Cobrança da mão de obra"><option value="unit">Por peça</option><option value="order">Por pedido</option></select><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></span></label></div><div id="extra-items" class="extra-items"></div><button type="button" class="button secondary add-extra" id="add-extra"><i class="fi fi-rr-plus" aria-hidden="true"></i> Adicionar custo</button></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-percentage"></i></span><div><h3>Venda e margem</h3><p>Defina sua segurança e seu objetivo.</p></div></div><div class="marketplace-picker" aria-label="Canal de venda"><span>Canal de venda</span><div class="marketplace-buttons"><button type="button" class="marketplace shopee" data-market="Shopee" aria-pressed="false">Shopee</button><button type="button" class="marketplace ml" data-market="Mercado Livre" aria-pressed="false">Mercado Livre</button><button type="button" class="marketplace direct selected" data-market="Venda direta" aria-pressed="true">Venda direta</button></div><small>Informe as taxas do seu anúncio. O último valor informado fica salvo neste navegador para cada canal; confirme as condições na plataforma.</small></div><div class="fields three"><label>Reserva para falhas <div class="input-wrap"><input id="failure" type="number" min="0" step="any" value="10"><span>%</span></div><small>Sobre o custo de produção</small></label><label>Taxas de venda <div class="input-wrap"><input id="fees" type="number" min="0" step="any" value="0"><span>%</span></div><small>Comissão e outras taxas percentuais</small></label><label>Margem de lucro <div class="input-wrap"><input id="margin" type="number" min="0" step="any" value="30"><span>%</span></div><small>Sobre o preço de venda</small></label></div><label class="fixed-fee">Taxa fixa por unidade vendida <div class="input-wrap"><span>R$</span><input id="fixedFee" type="number" min="0" step="any" value="0"></div><small>Informe o valor aplicável ao anúncio, se houver.</small></label></div></div><div class="result-column"><div class="result card"><div class="result-top">
+  <div><div class="eyebrow">SEU RESULTADO</div><h2>Preço por peça</h2></div>
+  <div class="summary-market"><span>Canal de venda</span><strong id="r-market" class="market-badge direct" aria-live="polite">Venda direta</strong></div>
+</div>
+<div class="sale-price">
+  <div class="sale-price-display" id="sale-price-display">
+    <output id="sale-price-value">R$ 0,00</output>
+    <button type="button" class="price-edit" id="edit-price" aria-label="Editar preço de venda" title="Editar preço de venda">
+      <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+    </button>
+  </div>
+  <div class="input-wrap" id="sale-price-editor" hidden>
+    <span aria-hidden="true">R$</span>
+    <input id="priceOverride" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Preço de venda em reais" aria-describedby="price-note error">
+  </div>
+  <p class="price-note" id="price-note">Informe o peso e o preço do filamento para ver a sugestão.</p>
+  <button type="button" class="button secondary" id="reset-price" hidden>Usar preço sugerido</button>
+</div>
+<div class="piece-total"><span id="piece-total-label">Total</span><strong id="piece-total-value">–</strong></div><div class="divider"></div><h3 class="result-detail-title">Custos e lucro do pedido</h3><div class="result-lines"><div><span>Filamento</span><b id="r-filament">R$ 0,00</b></div><div><span>Tempo total de impressão</span><b id="r-time">0 h 00 min</b></div><div><span>Impressora</span><b id="r-machine">R$ 0,00</b></div><div><span>Custos adicionais</span><b id="r-extra">R$ 0,00</b></div><div id="extra-breakdown" class="extra-breakdown" aria-label="Detalhamento dos custos adicionais"></div><div><span>Reserva para falhas</span><b id="r-failure">R$ 0,00</b></div><div class="total"><span>Custo total do pedido</span><b id="r-cost">R$ 0,00</b></div><div><span>Taxas de venda</span><b id="r-fees">R$ 0,00</b></div><div class="profit"><span>Lucro estimado</span><b id="r-profit">R$ 0,00</b></div></div><div id="error" class="error" role="alert"></div><button class="button primary" id="save">Salvar cálculo</button><p class="save-note" id="save-note">Entre para salvar o histórico na sua conta.</p></div><div class="tip"><span class="tip-icon" aria-hidden="true"><i class="fi fi-rr-bulb"></i></span><p><b>Uma dica para você</b><br>Revise suas taxas e custos periodicamente para manter seus preços atualizados.</p></div></div></div></section><section id="history" data-page-title="Histórico" hidden><div class="heading"><div><div class="eyebrow"><span></span> SEUS REGISTROS</div><h1>Histórico de cálculos<span>.</span></h1><p id="history-description">Consulte e reutilize suas precificações.</p></div><button class="button secondary" id="new"><i class="fi fi-rr-plus" aria-hidden="true"></i> Novo cálculo</button></div><div class="history-card card"><div class="history-head"><h2>Seus cálculos</h2><span id="count"></span></div><div class="history-filters"><label>Buscar produto<input id="history-search" type="search" placeholder="Nome do produto"></label><label>Canal<select id="history-market"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>Venda direta</option></select></label></div><div class="history-transfer">
+  <button id="export-local" class="button secondary" hidden>Exportar histórico local</button>
+  <button id="export-account" class="button secondary" hidden>Exportar histórico da conta</button>
+  <button id="import-local" class="button secondary" hidden>Importar do navegador</button>
+  <label id="import-file-label" hidden>Importar arquivo de histórico<input id="import-file" type="file" accept=".json,application/json"></label>
+  <p id="history-status" role="status"></p>
+</div>
+<div id="history-list"></div></div></section><section id="guia" data-page-title="Guia" hidden>
+  <div class="heading">
+    <div>
+      <h1>Guia de precificação<span>.</span></h1>
+      <p>Prepare os dados e entenda o resultado da calculadora.</p>
+    </div>
+    <a class="button secondary page-link" href="#calc">Ir para a calculadora</a>
+  </div>
+  <div class="page-grid">
+    <article class="card guide-card">
+      <h2>Reúna os dados da peça</h2>
+      <p>Use o peso e o tempo estimados pelo fatiador. Inclua suportes e resíduos no peso e considere energia, manutenção e depreciação no custo por hora da impressora.</p>
+    </article>
+    <article class="card guide-card">
+      <h2>Some os outros custos</h2>
+      <p>Informe a mão de obra, a embalagem e outros custos de produção. A reserva para falhas é calculada sobre esses custos, o filamento e o uso da impressora.</p>
+    </article>
+    <article class="card guide-card">
+      <h2>Configure a venda</h2>
+      <p>Selecione o canal e informe as taxas aplicáveis. A calculadora usa as taxas e a margem desejada para estimar o preço por unidade e o lucro.</p>
+    </article>
+  </div>
+<p class="guide-credit"><a href="https://www.flaticon.com/uicons">Ícones de interface por Flaticon</a></p>
+</section><section id="administracao" class="admin-page" data-page-title="Administração" hidden>
+  <div class="heading admin-heading">
+    <div>
+      <h1>Administração</h1>
+      <p>Acompanhe as vendas, as despesas e as metas do seu negócio.</p>
+    </div>
+    <label class="admin-period">Mês de referência <input id="admin-month" type="month" min="1900-01" max="9998-12" required></label>
+  </div>
+  <div class="admin-metrics">
+    <article class="card admin-metric"><h2>Faturamento</h2><strong id="admin-revenue">—</strong><p>Receita das vendas</p></article>
+    <article class="card admin-metric"><h2>Custos totais</h2><strong id="admin-cost">—</strong><p>Custos das peças e despesas</p></article>
+    <article class="card admin-metric admin-metric-profit"><h2>Lucro do mês</h2><strong id="admin-profit">—</strong><p id="admin-margin">Margem: —</p></article>
+    <article class="card admin-metric"><h2>Vendas</h2><strong id="admin-orders">—</strong><p id="admin-units">Unidades vendidas: —</p></article>
+  </div>
+  <div class="admin-tabs" role="group" aria-label="Seções de Administração">
+    <button type="button" data-admin-tab="overview" aria-pressed="true" aria-controls="admin-overview">Visão geral</button>
+    <button type="button" data-admin-tab="sales" aria-pressed="false" aria-controls="admin-sales">Vendas</button>
+    <button type="button" data-admin-tab="expenses" aria-pressed="false" aria-controls="admin-expenses">Despesas</button>
+    <button type="button" data-admin-tab="goals" aria-pressed="false" aria-controls="admin-goals">Metas</button>
+  </div>
+  <p id="admin-status" class="admin-status" role="status"></p>
+  <div class="admin-columns" id="admin-overview" data-admin-panel="overview">
+    <article class="card admin-panel">
+      <h2>Resultado do mês</h2>
+      <dl class="admin-summary">
+        <div><dt>Custo das peças vendidas</dt><dd id="admin-items-cost">—</dd></div>
+        <div><dt>Despesas registradas</dt><dd id="admin-expenses-total">—</dd></div>
+        <div><dt>Saldo após custos e despesas</dt><dd id="admin-net">—</dd></div>
+      </dl>
+      <div class="admin-actions">
+        <button type="button" class="button primary" data-admin-new="sale"><i class="fi fi-rr-plus" aria-hidden="true"></i> Nova venda</button>
+        <button type="button" class="button secondary" data-admin-new="expense"><i class="fi fi-rr-plus" aria-hidden="true"></i> Nova despesa</button>
+      </div>
+    </article>
+    <article class="card admin-panel">
+      <h2>Meta de faturamento</h2>
+      <p id="admin-goal-caption">Defina um valor para acompanhar sua meta.</p>
+      <progress id="admin-goal-progress" max="100" value="0" aria-label="Percentual da meta de faturamento"></progress>
+      <button type="button" class="button secondary" data-admin-tab="goals">Gerenciar meta</button>
+    </article>
+  </div>
+  <div class="card admin-panel" id="admin-sales" data-admin-panel="sales" hidden>
+    <div class="admin-panel-heading"><h2>Vendas do mês</h2><button type="button" class="button secondary" data-admin-new="sale">+ Nova venda</button></div>
+    <div id="admin-sales-list" class="admin-list"></div>
+  </div>
+  <div class="card admin-panel" id="admin-expenses" data-admin-panel="expenses" hidden>
+    <div class="admin-panel-heading"><h2>Despesas do mês</h2><button type="button" class="button secondary" data-admin-new="expense">+ Nova despesa</button></div>
+    <div id="admin-expenses-list" class="admin-list"></div>
+  </div>
+  <div class="card admin-panel admin-goals-panel" id="admin-goals" data-admin-panel="goals" hidden>
+    <h2>Meta de faturamento</h2>
+    <p id="admin-goal-detail"></p>
+    <form id="admin-goal-form" class="admin-goal-form">
+      <label>Valor da meta
+        <div class="input-wrap"><span>R$</span><input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></div>
+      </label>
+      <button type="submit" class="button primary">Salvar meta</button>
+    </form>
+  </div>
+  <p id="admin-storage" class="save-note"></p>
+</section>
+<section id="filamentos" data-page-title="Filamentos" hidden>
+  <div class="heading">
+    <div>
+      <h1>Estoque de filamentos</h1>
+      <p id="filament-storage">Cadastre seus rolos e acompanhe a quantidade restante.</p>
+    </div>
+  </div>
+  <div class="filament-layout">
+    <div class="card filament-create">
+      <h2>Cadastrar filamento</h2>
+      <form id="filament-form" class="filament-form">
+        <label>Nome <input name="name" maxlength="100" placeholder="Ex.: PLA azul fosco" required></label>
+        <div class="fields">
+          <label>Tipo
+            <select name="material" class="filament-select" required>
+              <option value="PLA">PLA</option>
+              <option value="PETG">PETG</option>
+            </select>
+          </label>
+          <div class="filament-color-field">
+            <span id="filament-color-label">Cor RGB</span>
+            <details id="filament-color-picker" class="filament-color-picker">
+              <summary aria-labelledby="filament-color-label filament-color-code">
+                <span id="filament-color-preview" class="filament-color-preview" aria-hidden="true"></span>
+                <span id="filament-color-code">#6C3CC5</span>
+                <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+              </summary>
+              <div class="filament-color-panel">
+                <div id="filament-color-swatches" class="filament-color-swatches" role="group" aria-label="Cores padrão"></div>
+                <label class="filament-custom-color">Cor personalizada
+                  <input id="filament-color" name="color" type="color" value="#6c3cc5">
+                </label>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="fields">
+          <label>Peso atual
+            <div class="input-wrap"><input name="grams" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="Ex.: 750" required><span>g</span></div>
+          </label>
+          <label>Situação do rolo
+            <select name="status" class="filament-select">
+              <option value="in_use">Em uso</option>
+              <option value="stored">Guardado na caixa</option>
+            </select>
+          </label>
+        </div>
+        <button class="button primary" type="submit">Cadastrar filamento</button>
+        <p id="filament-form-error" class="error" role="alert"></p>
+      </form>
+    </div>
+    <div class="filament-inventory">
+      <h2>Filamentos cadastrados</h2>
+      <p id="filament-status" class="filament-status" role="status"></p>
+      <div id="filament-list" class="filament-groups">
+        <section class="filament-group" aria-labelledby="filament-in-use-heading">
+          <div class="filament-group-header">
+            <i class="fi fi-rr-bulb" aria-hidden="true"></i>
+            <h3 id="filament-in-use-heading">Em uso</h3>
+            <span id="filament-in-use-count" class="filament-group-count">0 rolos</span>
+          </div>
+          <div id="filament-in-use-list" class="filament-list"></div>
+          <p class="filament-group-empty">Nenhum rolo em uso.</p>
+        </section>
+        <section class="filament-group filament-group-stored" aria-labelledby="filament-stored-heading">
+          <div class="filament-group-header">
+            <i class="fi fi-rr-cube" aria-hidden="true"></i>
+            <h3 id="filament-stored-heading">Guardados na caixa</h3>
+            <span id="filament-stored-count" class="filament-group-count">0 rolos</span>
+          </div>
+          <div id="filament-stored-list" class="filament-list"></div>
+          <p class="filament-group-empty">Nenhum rolo guardado na caixa.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="entrar" data-page-title="Entrar" hidden>
+  <div class="card account-card">
+    <h1>Entrar</h1>
+    <p>Acesse o histórico da sua conta.</p>
+    <form id="login-form" class="account-form">
+      <label>E-mail <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+      <label>Senha <input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <button class="button primary">Entrar</button>
+      <p class="error" id="login-error" role="alert"></p>
+    </form>
+    <p>Primeiro acesso? <a href="#cadastro">Criar conta</a></p>
+  </div>
+</section>
+<section id="cadastro" data-page-title="Cadastro" hidden>
+  <div class="card account-card">
+    <h1>Criar conta</h1>
+    <p>Guarde e consulte suas precificações com seu e-mail.</p>
+    <form id="register-form" class="account-form">
+      <label>Nome <input name="name" autocomplete="name" maxlength="100" required></label>
+      <label>E-mail <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+      <label>Senha <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><small>Use pelo menos 8 caracteres.</small></label>
+      <button class="button primary">Criar conta</button>
+      <p class="error" id="register-error" role="alert"></p>
+      <p id="register-status" role="status"></p>
+    </form>
+    <p>Já tem conta? <a href="#entrar">Entrar</a></p>
+  </div>
+</section>
+<section id="conta" class="profile-page" data-page-title="Minha conta" hidden>
+  <h1>Minha conta</h1>
+  <div class="card profile-card">
+    <div class="profile-header">
+      <span id="profile-avatar" class="account-avatar" aria-hidden="true"></span>
+      <h2 id="account-name"></h2>
+    </div>
+    <div class="profile-body">
+      <dl class="account-details">
+        <dt>E-mail da conta</dt>
+        <dd id="account-email"></dd>
+      </dl>
+      <div class="profile-actions">
+        <a class="button primary page-link" href="#history"><i class="fi fi-rr-time-past" aria-hidden="true"></i> Ver histórico</a>
+        <button id="logout" class="button secondary">Sair da conta</button>
+      </div>
+      <p id="account-error" class="error" role="alert"></p>
+    </div>
+  </div>
+</section>
+<footer><span>Kroma Creative Lab</span></footer></div></main><dialog id="filament-edit-dialog" class="filament-dialog" aria-labelledby="filament-edit-heading">
+  <form id="filament-edit-form" class="filament-form">
+    <div>
+      <h2 id="filament-edit-heading">Editar filamento</h2>
+      <p id="filament-edit-name"></p>
+    </div>
+    <label>Peso atual
+      <div class="input-wrap"><input id="filament-edit-grams" name="grams" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" required autofocus><span>g</span></div>
+    </label>
+    <label>Situação do rolo
+      <select name="status" class="filament-select">
+        <option value="in_use">Em uso</option>
+        <option value="stored">Guardado na caixa</option>
+      </select>
+    </label>
+    <p id="filament-edit-error" class="error" role="alert"></p>
+    <div class="filament-dialog-actions">
+      <button id="filament-edit-cancel" type="button" class="button secondary">Cancelar</button>
+      <button type="submit" class="button primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="delete-dialog" class="filament-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
+  <form id="delete-form" class="filament-form">
+    <div>
+      <h2 id="delete-heading">Confirmar exclusão</h2>
+      <p id="delete-description"></p>
+    </div>
+    <p id="delete-error" class="error" role="alert"></p>
+    <div class="filament-dialog-actions">
+      <button id="delete-cancel" type="button" class="button secondary" autofocus>Cancelar</button>
+      <button id="delete-submit" type="submit" class="button danger">Excluir</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="admin-entry-dialog" class="filament-dialog admin-dialog" aria-labelledby="admin-entry-title">
+  <form id="admin-entry-form" class="filament-form">
+    <h2 id="admin-entry-title">Nova venda</h2>
+    <label>Descrição <input name="name" maxlength="120" required autofocus></label>
+    <div class="fields">
+      <label>Data <input name="entry_date" type="date" min="1900-01-01" max="9998-12-31" required></label>
+      <label><span id="admin-amount-label">Preço por peça</span>
+        <div class="input-wrap"><span>R$</span><input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></div>
+      </label>
+    </div>
+    <div class="fields" id="admin-sale-fields">
+      <label>Quantidade <input name="quantity" type="number" min="1" max="10000" step="1" value="1" required></label>
+      <label>Custo por peça
+        <div class="input-wrap"><span>R$</span><input name="cost" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0" required></div>
+      </label>
+    </div>
+    <div id="admin-cost-history" class="admin-cost-history">
+      <label>Usar custo do Histórico
+        <select id="admin-history-cost" class="filament-select" aria-describedby="admin-history-cost-status">
+          <option value="">Selecionar cálculo salvo</option>
+        </select>
+      </label>
+      <small id="admin-history-cost-status" role="status"></small>
+    </div>
+    <p id="admin-entry-error" class="error" role="alert"></p>
+    <div class="filament-dialog-actions">
+      <button type="button" class="button secondary" id="admin-entry-cancel">Cancelar</button>
+      <button type="submit" class="button primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+<script src="supabase-client.js"></script><script src="admin.js"></script><script src="app.js"></script></body></html>
+
+
+
+
+
+
+
+
+
+
+

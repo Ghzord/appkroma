@@ -1,0 +1,435 @@
+'use strict';
+
+const { createServer } = require('node:http');
+const { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } = require('node:crypto');
+const { promisify } = require('node:util');
+const { existsSync, mkdirSync, readFileSync } = require('node:fs');
+const { join, resolve, dirname } = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+
+const envPath = join(__dirname, '.env');
+if (existsSync(envPath)) process.loadEnvFile(envPath);
+
+function supabaseConfig() {
+  const rawUrl = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!rawUrl && !key) return null;
+  if (!rawUrl || !key) throw new Error('Configure SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY juntas.');
+  const url = new URL(rawUrl);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('SUPABASE_URL deve ser a URL HTTPS do projeto, sem caminho.');
+  }
+  let publicKey = /^sb_publishable_[a-zA-Z0-9_-]+$/.test(key);
+  if (!publicKey && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(key)) {
+    try {
+      publicKey = JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role === 'anon';
+    } catch {
+      publicKey = false;
+    }
+  }
+  if (!publicKey) throw new Error('Use apenas uma chave Publishable ou anon legada do Supabase.');
+  return { url: url.origin, key };
+}
+
+const cloud = supabaseConfig();
+const derive = promisify(scrypt);
+const databasePath = resolve(process.env.KROMA_DB || join(__dirname, 'data', 'kroma.sqlite'));
+if (!cloud) mkdirSync(dirname(databasePath), { recursive: true });
+const db = cloud ? null : new DatabaseSync(databasePath);
+db?.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
+  PRAGMA busy_timeout = 5000;
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+    salt TEXT NOT NULL, password_hash TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS calculations (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, date TEXT NOT NULL, data TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
+  CREATE INDEX IF NOT EXISTS calculations_by_date ON calculations (user_id, date DESC);
+  CREATE TABLE IF NOT EXISTS filaments (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 100),
+    material TEXT NOT NULL CHECK (material IN ('PLA', 'PETG')),
+    color TEXT NOT NULL,
+    grams REAL NOT NULL CHECK (grams BETWEEN 0 AND 1000000)
+  );
+  CREATE INDEX IF NOT EXISTS filaments_by_owner ON filaments (user_id, name, id);
+  CREATE TABLE IF NOT EXISTS admin_records (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, kind TEXT NOT NULL, entry_date TEXT NOT NULL, name TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL, unit_cost_cents INTEGER NOT NULL, quantity INTEGER NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
+  CREATE INDEX IF NOT EXISTS admin_records_by_owner ON admin_records (user_id, entry_date, id);
+`);
+
+if (db) {
+  db.exec('BEGIN IMMEDIATE');
+  if (!db.prepare('PRAGMA table_info(filaments)').all().some(column => column.name === 'status')) {
+    db.exec("ALTER TABLE filaments ADD COLUMN status TEXT NOT NULL DEFAULT 'in_use' CHECK (status IN ('in_use', 'stored'))");
+  }
+  db.exec('COMMIT');
+}
+
+const duration = 7 * 24 * 60 * 60;
+const secureCookie = process.env.KROMA_SECURE_COOKIE === '1' ? '; Secure' : '';
+const attempts = new Map();
+const staticFiles = new Map(Object.entries({
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/admin.js': ['admin.js', 'text/javascript; charset=utf-8'],
+  '/supabase-client.js': ['supabase-client.js', 'text/javascript; charset=utf-8'],
+  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/kroma-icon.svg': ['kroma-icon.svg', 'image/svg+xml'],
+  '/uicons-regular-rounded.css': ['uicons-regular-rounded.css', 'text/css; charset=utf-8'],
+  '/uicons-regular-rounded.woff2': ['uicons-regular-rounded.woff2', 'font/woff2']
+}));
+
+class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function reply(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(data));
+}
+
+async function readBody(req) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+    throw new RequestError(415, 'Envie os dados em JSON.');
+  }
+  const limit = 2_000_000;
+  if (Number(req.headers['content-length']) > limit) throw new RequestError(413, 'Arquivo ou formulário muito grande.');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size <= limit) chunks.push(chunk);
+  }
+  if (size > limit) throw new RequestError(413, 'Arquivo ou formulário muito grande.');
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) throw new Error();
+    return body;
+  } catch {
+    throw new RequestError(400, 'Dados inválidos.');
+  }
+}
+
+const hash = token => createHash('sha256').update(token).digest('hex');
+const publicUser = user => ({ name: user.name, email: user.email });
+const cookie = (token, maxAge) => `kroma_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secureCookie}`;
+
+function sessionToken(req) {
+  return /(?:^|;\s*)kroma_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
+}
+
+function revokeSession(req) {
+  const token = sessionToken(req);
+  if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash(token));
+}
+
+function currentUser(req) {
+  const token = sessionToken(req);
+  if (!token) return null;
+  return db.prepare(`
+    SELECT users.id, users.name, users.email FROM sessions
+    JOIN users ON users.id = sessions.user_id
+    WHERE token_hash = ? AND expires > ?
+  `).get(hash(token), Date.now()) || null;
+}
+
+function limitAuthentication(req) {
+  const now = Date.now();
+  for (const [address, entry] of attempts) {
+    if (entry.until <= now) attempts.delete(address);
+  }
+  const address = req.socket.remoteAddress;
+  const entry = attempts.get(address) || { count: 0, until: now + 60_000 };
+  if (entry.count >= 10) throw new RequestError(429, 'Muitas tentativas. Aguarde um minuto e tente novamente.');
+  entry.count += 1;
+  attempts.set(address, entry);
+}
+
+async function authenticate(req, res, register) {
+  limitAuthentication(req);
+  const { name, email: rawEmail, password } = await readBody(req);
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof password !== 'string' || password.length > 128 ||
+      password.length < (register ? 8 : 1)) {
+    throw new RequestError(400, register ? 'Informe um e-mail válido e uma senha de 8 a 128 caracteres.' : 'Informe seu e-mail e senha.');
+  }
+  let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  if (register) {
+    const displayName = typeof name === 'string' ? name.trim() : '';
+    if (!displayName || displayName.length > 100) throw new RequestError(400, 'Informe um nome de até 100 caracteres.');
+    const salt = randomBytes(16).toString('hex');
+    const key = await derive(password, salt, 64);
+    const inserted = db.prepare('INSERT INTO users (name, email, salt, password_hash) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING')
+      .run(displayName, email, salt, key.toString('hex'));
+    if (!inserted.changes) throw new RequestError(409, 'Este e-mail já está cadastrado.');
+    user = { id: inserted.lastInsertRowid, name: displayName, email };
+  } else {
+    const key = await derive(password, user?.salt || '00000000000000000000000000000000', 64);
+    if (!user || !timingSafeEqual(key, Buffer.from(user.password_hash, 'hex'))) {
+      throw new RequestError(401, 'E-mail ou senha incorretos.');
+    }
+  }
+  revokeSession(req);
+  db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now());
+  const token = randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(hash(token), user.id, Date.now() + duration * 1000);
+  res.setHeader('Set-Cookie', cookie(token, duration));
+  reply(res, register ? 201 : 200, { user: publicUser(user) });
+}
+
+const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor', 'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other'];
+const markets = ['Venda direta', 'Shopee', 'Mercado Livre'];
+
+function calculation(body, id, date) {
+  const { values, market = 'Venda direta', extras, price, cost } = body || {};
+  const validValue = value => (typeof value === 'string' && value.length <= 500) || Number.isFinite(value);
+  if (!values || typeof values !== 'object' || Array.isArray(values) ||
+      (values.name !== undefined && typeof values.name !== 'string') ||
+      (values.laborScope !== undefined && !['unit', 'order'].includes(values.laborScope)) ||
+      !markets.includes(market) || !Number.isFinite(price) || price < 0 ||
+      !Number.isFinite(cost) || cost < 0 ||
+      (extras !== undefined && (!Array.isArray(extras) || extras.length > 200 ||
+        extras.some(item => typeof item?.name !== 'string' || item.name.length > 500 ||
+          !validValue(item.amount) || (item.scope !== undefined && !['unit', 'order'].includes(item.scope)))))) {
+    throw new RequestError(400, 'Há dados inválidos no cálculo.');
+  }
+  const cleaned = {};
+  for (const field of fields) {
+    if (values[field] === undefined) continue;
+    if (!validValue(values[field])) throw new RequestError(400, 'Há dados inválidos no cálculo.');
+    cleaned[field] = values[field];
+  }
+  return { id, date, values: cleaned, market, extras, price, cost };
+}
+
+function importCalculations(user, items) {
+  if (!Array.isArray(items) || items.length > 2000) throw new RequestError(400, 'Selecione um arquivo de histórico válido com até 2.000 cálculos.');
+  const rows = items.map(item => {
+    const parsedDate = Date.parse(item?.date);
+    if (typeof item?.id !== 'string' || !item.id || item.id.length > 128 || !Number.isFinite(parsedDate)) {
+      throw new RequestError(400, 'O arquivo contém um cálculo inválido.');
+    }
+    return calculation(item, 'import-' + hash(item.id), new Date(parsedDate).toISOString());
+  });
+  db.exec('BEGIN');
+  try {
+    const insert = db.prepare('INSERT INTO calculations VALUES (?, ?, ?, ?) ON CONFLICT(user_id, id) DO NOTHING');
+    const count = rows.reduce((total, row) => total + insert.run(user.id, row.id, row.date, JSON.stringify(row)).changes, 0);
+    db.exec('COMMIT');
+    return count;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+function filamentGrams(value) {
+  if (!Number.isFinite(value) || value < 0 || value > 1_000_000) {
+    throw new RequestError(400, 'Informe um peso entre 0 e 1.000.000 g.');
+  }
+  return Math.round(value * 100) / 100;
+}
+
+function filamentStatus(value) {
+  if (value !== 'in_use' && value !== 'stored') {
+    throw new RequestError(400, 'Informe uma situação válida para o rolo.');
+  }
+  return value;
+}
+
+async function filamentApi(req, res, path, user) {
+  const columns = 'id, name, material, color, grams, status';
+  if (path === '/api/filaments' && req.method === 'GET') {
+    const filaments = db.prepare(`SELECT ${columns} FROM filaments WHERE user_id = ? ORDER BY name, id`).all(user.id);
+    return reply(res, 200, { filaments });
+  }
+  if (path === '/api/filaments' && req.method === 'POST') {
+    const input = await readBody(req);
+    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    if (!name || name.length > 100 || !['PLA', 'PETG'].includes(input.material) ||
+      typeof input.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(input.color)) {
+      throw new RequestError(400, 'Informe um nome, um tipo e uma cor válidos.');
+    }
+    const filament = {
+      id: randomUUID(), name, material: input.material, color: input.color.toLowerCase(),
+      grams: filamentGrams(input.grams), status: filamentStatus(input.status === undefined ? 'in_use' : input.status)
+    };
+    db.prepare('INSERT INTO filaments (id, user_id, name, material, color, grams, status) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(filament.id, user.id, filament.name, filament.material, filament.color, filament.grams, filament.status);
+    return reply(res, 201, { filament });
+  }
+  const id = /^\/api\/filaments\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  if (id && req.method === 'PATCH') {
+    const { grams, status } = await readBody(req);
+    const filament = db.prepare(`UPDATE filaments SET grams = ?, status = COALESCE(?, status)
+      WHERE id = ? AND user_id = ? RETURNING ${columns}`)
+      .get(filamentGrams(grams), status === undefined ? null : filamentStatus(status), id, user.id);
+    if (filament) return reply(res, 200, { filament });
+  }
+  if (id && req.method === 'DELETE') {
+    const deleted = db.prepare('DELETE FROM filaments WHERE id = ? AND user_id = ?').run(id, user.id);
+    if (deleted.changes) return reply(res, 200, {});
+  }
+  throw new RequestError(404, 'Filamento não encontrado.');
+}
+
+const adminColumns = 'id, kind, entry_date, name, amount_cents, unit_cost_cents, quantity';
+const validAdminMonth = value => /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value) && value >= '1900-01' && value <= '9998-12';
+const cents = (value, minimum) => Number.isInteger(value) && value >= minimum && value <= 100_000_000;
+
+function adminEntry(body, id) {
+  const { kind, entry_date, amount_cents } = body;
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const date = typeof entry_date === 'string' && new Date(entry_date + 'T00:00:00Z');
+  const quantity = kind === 'sale' ? body.quantity : 1;
+  const unit_cost_cents = kind === 'sale' ? body.unit_cost_cents : 0;
+  if (!['sale', 'expense'].includes(kind) || !name || name.length > 120 ||
+      !date || !validAdminMonth(entry_date.slice(0, 7)) || !Number.isFinite(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== entry_date || !cents(amount_cents, 1) ||
+      !cents(unit_cost_cents, 0) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10_000) {
+    throw new RequestError(400, 'Confira a data, a descrição, a quantidade e os valores do lançamento.');
+  }
+  return { id, kind, entry_date, name, amount_cents, unit_cost_cents, quantity };
+}
+
+async function administrationApi(req, res, path, user) {
+  const month = path.slice('/api/admin/'.length);
+  if (req.method === 'GET' && path.startsWith('/api/admin/') && validAdminMonth(month)) {
+    const records = db.prepare(`
+      SELECT ${adminColumns} FROM admin_records
+      WHERE user_id = ? AND entry_date BETWEEN ? AND ? ORDER BY entry_date DESC, id DESC
+    `).all(user.id, month + '-01', month + '-31');
+    return reply(res, 200, { records });
+  }
+  if (path.startsWith('/api/admin/goal/') && req.method === 'PUT') {
+    const period = path.slice('/api/admin/goal/'.length);
+    const { amount_cents } = await readBody(req);
+    if (!validAdminMonth(period) || !cents(amount_cents, 1)) {
+      throw new RequestError(400, 'Informe um mês e um valor válidos para a meta.');
+    }
+    db.prepare(`
+      INSERT INTO admin_records (user_id, ${adminColumns}) VALUES (?, ?, 'goal', ?, 'Meta de faturamento', ?, 0, 1)
+      ON CONFLICT(user_id, id) DO UPDATE SET amount_cents = excluded.amount_cents
+    `).run(user.id, 'goal-' + period, period + '-01', amount_cents);
+    return reply(res, 200, {});
+  }
+  if (path === '/api/admin' && req.method === 'POST') {
+    const entry = adminEntry(await readBody(req), randomUUID());
+    db.prepare(`INSERT INTO admin_records (user_id, ${adminColumns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(user.id, ...Object.values(entry));
+    return reply(res, 201, {});
+  }
+  const id = /^\/api\/admin\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  if (id && req.method === 'PUT') {
+    const entry = adminEntry(await readBody(req), id);
+    const saved = db.prepare(`
+      UPDATE admin_records SET entry_date = ?, name = ?, amount_cents = ?, unit_cost_cents = ?, quantity = ?
+      WHERE user_id = ? AND id = ? AND kind = ?
+    `).run(entry.entry_date, entry.name, entry.amount_cents, entry.unit_cost_cents, entry.quantity, user.id, id, entry.kind);
+    if (saved.changes) return reply(res, 200, {});
+  }
+  if (id && req.method === 'DELETE') {
+    const deleted = db.prepare("DELETE FROM admin_records WHERE user_id = ? AND id = ? AND kind <> 'goal'").run(user.id, id);
+    if (deleted.changes) return reply(res, 200, {});
+  }
+  throw new RequestError(404, 'Lançamento não encontrado.');
+}
+
+async function api(req, res, path) {
+  const method = req.method;
+  if (method === 'GET' && path === '/api/config') {
+    return reply(res, 200, { supabase: cloud });
+  }
+  if (cloud) throw new RequestError(404, 'Use a integração com o Supabase para acessar a sua conta.');
+  if (method !== 'GET' && ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) {
+    throw new RequestError(403, 'Origem da solicitação inválida.');
+  }
+  if (method === 'POST' && (path === '/api/register' || path === '/api/login')) {
+    return authenticate(req, res, path === '/api/register');
+  }
+  if (method === 'POST' && path === '/api/logout') {
+    await readBody(req);
+    revokeSession(req);
+    res.setHeader('Set-Cookie', cookie('', 0));
+    return reply(res, 200, {});
+  }
+  const user = currentUser(req);
+  if (method === 'GET' && path === '/api/session') return reply(res, 200, { user: user && publicUser(user) });
+  if (!user) throw new RequestError(401, 'Entre na sua conta para acessar os dados salvos.');
+  const expectedAccount = req.headers['x-kroma-account'];
+  if (expectedAccount && expectedAccount !== encodeURIComponent(user.email)) {
+    throw new RequestError(409, 'A conta mudou em outra aba. Recarregue esta página.');
+  }
+  if (path === '/api/filaments' || path.startsWith('/api/filaments/')) return filamentApi(req, res, path, user);
+  if (path === '/api/admin' || path.startsWith('/api/admin/')) return administrationApi(req, res, path, user);
+
+  if (path === '/api/calculations') {
+    if (method === 'GET') {
+      const rows = db.prepare('SELECT data FROM calculations WHERE user_id = ? ORDER BY date DESC, id DESC').all(user.id);
+      return reply(res, 200, { records: rows.map(row => JSON.parse(row.data)) });
+    }
+    if (method === 'POST') {
+      const row = calculation(await readBody(req), randomUUID(), new Date().toISOString());
+      db.prepare('INSERT INTO calculations VALUES (?, ?, ?, ?)').run(user.id, row.id, row.date, JSON.stringify(row));
+      return reply(res, 201, { record: row });
+    }
+  }
+  if (method === 'POST' && path === '/api/calculations/import') {
+    const { records } = await readBody(req);
+    return reply(res, 200, { count: importCalculations(user, records) });
+  }
+  const id = /^\/api\/calculations\/([a-z0-9-]{1,80})$/.exec(path)?.[1];
+  if (id && method === 'PUT') {
+    const row = calculation(await readBody(req), id, new Date().toISOString());
+    const outcome = db.prepare('UPDATE calculations SET date = ?, data = ? WHERE user_id = ? AND id = ?')
+      .run(row.date, JSON.stringify(row), user.id, id);
+    if (outcome.changes) return reply(res, 200, { record: row });
+  }
+  if (id && method === 'DELETE') {
+    const outcome = db.prepare('DELETE FROM calculations WHERE user_id = ? AND id = ?').run(user.id, id);
+    if (outcome.changes) return reply(res, 200, {});
+  }
+  throw new RequestError(404, 'Recurso não encontrado.');
+}
+
+const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || '127.0.0.1';
+const cloudPolicy = cloud ? `; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' ${cloud.url}` : '';
+createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" + cloudPolicy);
+  try {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    if (path.startsWith('/api/')) return await api(req, res, path);
+    const asset = staticFiles.get(path);
+    if (!asset || !['GET', 'HEAD'].includes(req.method)) throw new RequestError(404, 'Página não encontrada.');
+    const data = readFileSync(join(__dirname, 'dist', asset[0]));
+    res.writeHead(200, { 'Content-Type': asset[1], 'Content-Length': data.length, 'Cache-Control': 'no-cache' });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  } catch (error) {
+    const status = error instanceof RequestError ? error.status : 500;
+    if (status === 500) console.error(error);
+    reply(res, status, { error: status === 500 ? 'Não foi possível concluir a operação.' : error.message });
+  }
+}).listen(port, host, () => console.log(`Kroma disponível em http://${host}:${port}`));

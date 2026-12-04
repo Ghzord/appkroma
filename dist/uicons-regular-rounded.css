@@ -1,0 +1,55 @@
+/* Flaticon Uicons 4.0.0 – Regular Rounded. https://www.flaticon.com/uicons */
+@font-face {
+  font-family: "Kroma Uicons";
+  src: url("uicons-regular-rounded.woff2") format("woff2");
+  font-display: block;
+}
+.fi::before { font-family: "Kroma Uicons"; font-weight: normal; }
+
+.fi-rr-add:before {
+    content: "\e038";
+    }
+.fi-rr-angle-small-right:before {
+    content: "\e0a3";
+    }
+.fi-rr-arrow-right:before {
+    content: "\e0ff";
+    }
+.fi-rr-book-alt:before {
+    content: "\e244";
+    }
+.fi-rr-bulb:before {
+    content: "\e320";
+    }
+.fi-rr-calculator:before {
+    content: "\e357";
+    }
+.fi-rr-chart-line-up:before {
+    content: "\e40f";
+    }
+.fi-rr-cross-small:before {
+    content: "\e5eb";
+    }
+.fi-rr-cube:before {
+    content: "\e608";
+    }
+.fi-rr-home:before {
+    content: "\ea8b";
+    }
+.fi-rr-label:before {
+    content: "\eba1";
+    }
+.fi-rr-magic-wand:before {
+    content: "\ec78";
+    }
+.fi-rr-percentage:before {
+    content: "\eecf";
+    }
+.fi-rr-pencil::before { content: "\eea9"; }
+.fi-rr-trash::before { content: "\f463"; }
+.fi-rr-plus:before {
+    content: "\ef85";
+    }
+.fi-rr-time-past:before {
+    content: "\f3fa";
+    }
