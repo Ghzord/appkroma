@@ -149,6 +149,32 @@ async function connectSupabase(config) {
     throw new Error('Filamento não encontrado.');
   }
 
+  async function costCatalogRequest(path, method, body, owner) {
+    const table = () => client.from('kroma_cost_catalog');
+    if (path === 'cost-catalog' && method === 'GET') {
+      const items = [];
+      for (let offset = 0;;) {
+        const rows = unwrap(await table().select('id,name,quantity,total_cents').eq('user_id', owner)
+          .order('name').order('id').range(offset, offset + 99));
+        if (!rows.length) return { items };
+        items.push(...rows);
+        offset += rows.length;
+      }
+    }
+    if (path === 'cost-catalog' && method === 'POST') {
+      const { name, quantity, total_cents } = body;
+      unwrap(await table().insert({ user_id: owner, name, quantity, total_cents }));
+      return {};
+    }
+    const id = /^cost-catalog\/([a-f0-9-]{36})$/.exec(path)?.[1];
+    if (id && (method === 'PUT' || method === 'DELETE')) {
+      const { name, quantity, total_cents } = body || {};
+      const request = method === 'PUT' ? table().update({ name, quantity, total_cents }) : table().delete();
+      if (unwrap(await request.eq('user_id', owner).eq('id', id).select('id').maybeSingle())) return {};
+    }
+    throw new Error('Custo cadastrado não encontrado.');
+  }
+
   async function administrationRequest(path, method, body, owner) {
     const table = () => client.from('kroma_admin_records');
     const columns = 'id,kind,entry_date,name,amount_cents,unit_cost_cents,quantity';
@@ -234,6 +260,7 @@ async function connectSupabase(config) {
     }
     if (path === 'filaments' || path.startsWith('filaments/')) return filamentRequest(path, method, body, owner);
     if (path === 'admin' || path.startsWith('admin/')) return administrationRequest(path, method, body, owner);
+    if (path === 'cost-catalog' || path.startsWith('cost-catalog/')) return costCatalogRequest(path, method, body, owner);
     if (path === 'calculations/import' && method === 'POST') {
       return { count: await importRows(owner, body.records) };
     }

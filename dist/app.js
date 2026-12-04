@@ -191,9 +191,9 @@ async function api(path, method = 'GET', body) {
   }
   const data = await response.json().catch(() => null);
   if (path === 'config' && (!response.ok || !data || !Object.hasOwn(data, 'supabase'))) {
-    throw new Error('Esta página não encontrou a configuração do Kroma. Abra http://127.0.0.1:3000/#entrar.');
+    throw new Error(data?.error || 'Esta página não encontrou a configuração do Kroma.');
   }
-  if (response.status === 401 && /^(calculations|filaments|admin)(\/|$)/.test(path) && user) {
+  if (response.status === 401 && /^(calculations|filaments|admin|cost-catalog)(\/|$)/.test(path) && user) {
     setUser(null);
     page('entrar');
     el('login-error').textContent = 'A sessão terminou. Entre novamente.';
@@ -224,6 +224,7 @@ function setUser(nextUser) {
     el('filament-form').reset();
     el('filament-form-error').textContent = '';
     el('filament-status').textContent = '';
+    resetCostCatalog();
     administration?.reset();
   }
   el('login-link').hidden = Boolean(user);
@@ -353,6 +354,7 @@ function showPage() {
   }
   if (screen.id === 'filamentos') refreshFilaments();
   else filamentEditDialog.close();
+  if (screen.id === 'custos' || screen.id === 'calc') refreshCostCatalog();
   if (screen.id === 'administracao') {
     if (administration) administration.refresh();
     else el('admin-status').textContent = 'Reinicie o servidor Kroma para carregar a Administração.';
@@ -985,6 +987,185 @@ filamentForm.onsubmit = async event => {
   } finally {
     button.disabled = false;
   }
+};
+
+const costForm = el('cost-form');
+const catalogPicker = el('catalog-picker');
+const catalogSelect = el('catalog-select');
+const catalogPickerStatus = el('catalog-picker-status');
+const catalogStorage = 'kroma-cost-catalog-v1';
+const unitMoney = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 8 });
+const purchaseUnitCost = item => item.total_cents / item.quantity / 100;
+let catalogItems = [];
+let catalogRequest = 0;
+let editingCostId = null;
+
+async function costCatalogRequest(method = 'GET', id, data) {
+  const path = id ? `cost-catalog/${id}` : 'cost-catalog';
+  if (user) return api(path, method, data);
+  const items = JSON.parse(localStorage.getItem(catalogStorage) || '[]');
+  if (!Array.isArray(items)) throw new Error('Não foi possível ler os custos deste navegador.');
+  if (method === 'GET') return { items };
+  if (method === 'POST') {
+    const newId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    items.push({ id: newId, ...data });
+  } else {
+    const index = items.findIndex(item => item.id === id);
+    if (index < 0) throw new Error('Custo cadastrado não encontrado.');
+    if (method === 'PUT') items[index] = { id, ...data };
+    else items.splice(index, 1);
+  }
+  localStorage.setItem(catalogStorage, JSON.stringify(items));
+}
+
+function updateCostPreview() {
+  const quantity = costForm.elements.quantity.valueAsNumber;
+  const total_cents = Math.round(costForm.elements.total.valueAsNumber * 100);
+  el('catalog-unit-price').value = Number.isInteger(quantity) && quantity > 0 && total_cents > 0 ?
+    unitMoney.format(purchaseUnitCost({ quantity, total_cents })) : '—';
+}
+
+function resetCostForm() {
+  editingCostId = null;
+  costForm.reset();
+  el('cost-form-heading').textContent = 'Cadastrar custo';
+  el('cost-save').textContent = 'Cadastrar custo';
+  el('cost-cancel').hidden = true;
+  el('cost-form-error').textContent = '';
+  updateCostPreview();
+}
+
+function updateCatalogAddButton() {
+  el('catalog-add').disabled = catalogSelect.disabled || !catalogSelect.value;
+}
+
+function resetCostCatalog() {
+  catalogRequest++;
+  catalogItems = [];
+  catalogSelect.options.length = 1;
+  catalogPicker.reset();
+  catalogSelect.disabled = false;
+  updateCatalogAddButton();
+  catalogPickerStatus.replaceChildren();
+  el('catalog-list').replaceChildren();
+  el('catalog-status').textContent = '';
+  resetCostForm();
+}
+
+function catalogCard(item) {
+  const card = document.createElement('article');
+  card.className = 'card catalog-card';
+  card.innerHTML = `<div><h3></h3><p></p></div><div class="catalog-card-price"><span>Por unidade</span><strong></strong></div>
+    <div class="catalog-card-actions"><button type="button" class="button secondary">Editar</button><button type="button" class="button secondary catalog-delete">Excluir</button></div>`;
+  card.querySelector('h3').textContent = item.name;
+  card.querySelector('p').textContent = `${item.quantity.toLocaleString('pt-BR')} un. · ${money(item.total_cents / 100)} pagos`;
+  card.querySelector('strong').textContent = unitMoney.format(purchaseUnitCost(item));
+  const [edit, remove] = card.querySelectorAll('button');
+  edit.onclick = () => {
+    editingCostId = item.id;
+    costForm.elements.name.value = item.name;
+    costForm.elements.quantity.value = item.quantity;
+    costForm.elements.total.value = item.total_cents / 100;
+    el('cost-form-heading').textContent = 'Editar custo';
+    el('cost-save').textContent = 'Salvar alterações';
+    el('cost-cancel').hidden = false;
+    el('cost-form-error').textContent = '';
+    updateCostPreview();
+    costForm.elements.name.focus();
+  };
+  remove.onclick = () => openDeleteDialog({
+    screen: 'custos', label: 'Excluir custo', description: `Remover “${item.name}” da aba Custos?`,
+    remove: () => costCatalogRequest('DELETE', item.id),
+    onDeleted: () => {
+      if (editingCostId === item.id) resetCostForm();
+      costForm.elements.name.focus();
+      refreshCostCatalog('Custo excluído.');
+    }
+  });
+  return card;
+}
+
+async function refreshCostCatalog(message = '') {
+  const request = ++catalogRequest;
+  const status = el('catalog-status');
+  status.textContent = 'Carregando custos…';
+  catalogPickerStatus.textContent = status.textContent;
+  catalogSelect.disabled = true;
+  updateCatalogAddButton();
+  try {
+    const { items } = await costCatalogRequest();
+    if (request !== catalogRequest) return;
+    catalogItems = items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    const selected = catalogSelect.value;
+    catalogSelect.options.length = 1;
+    for (const item of catalogItems) {
+      catalogSelect.add(new Option(`${item.name} · ${unitMoney.format(purchaseUnitCost(item))} / un.`, item.id));
+    }
+    if (catalogItems.some(item => item.id === selected)) catalogSelect.value = selected;
+    el('catalog-list').replaceChildren(...catalogItems.map(catalogCard));
+    status.textContent = message || (catalogItems.length ? '' : 'Nenhum custo cadastrado.');
+    catalogPickerStatus.replaceChildren();
+    if (!catalogItems.length) {
+      const link = document.createElement('a');
+      link.href = '#custos';
+      link.textContent = 'Cadastrar um insumo na aba Custos';
+      catalogPickerStatus.append(link);
+    }
+    catalogSelect.disabled = !catalogItems.length;
+  } catch (error) {
+    if (request !== catalogRequest) return;
+    status.textContent = error.message;
+    catalogPickerStatus.textContent = error.message;
+  } finally {
+    if (request === catalogRequest) updateCatalogAddButton();
+  }
+}
+
+costForm.addEventListener('input', updateCostPreview);
+el('cost-cancel').onclick = resetCostForm;
+costForm.onsubmit = async event => {
+  event.preventDefault();
+  const fields = costForm.elements;
+  const errorText = el('cost-form-error');
+  const name = fields.name.value.trim();
+  if (!name) {
+    errorText.textContent = 'Informe o nome do insumo.';
+    fields.name.focus();
+    return;
+  }
+  const id = editingCostId;
+  const owner = user;
+  const save = el('cost-save');
+  save.disabled = true;
+  errorText.textContent = '';
+  try {
+    await costCatalogRequest(id ? 'PUT' : 'POST', id, {
+      name, quantity: fields.quantity.valueAsNumber, total_cents: Math.round(fields.total.valueAsNumber * 100)
+    });
+    if (owner !== user) return;
+    resetCostForm();
+    await refreshCostCatalog(id ? 'Custo atualizado.' : 'Custo cadastrado.');
+  } catch (error) {
+    if (owner === user) errorText.textContent = error.message;
+  } finally {
+    save.disabled = false;
+  }
+};
+
+catalogSelect.onchange = updateCatalogAddButton;
+catalogPicker.onsubmit = event => {
+  event.preventDefault();
+  const item = catalogItems.find(entry => entry.id === catalogSelect.value);
+  if (!item || catalogSelect.disabled) return;
+  if (extras().length >= 200) {
+    catalogPickerStatus.textContent = 'Remova um custo adicional antes de adicionar outro.';
+    return;
+  }
+  const quantity = catalogPicker.elements.quantity.valueAsNumber;
+  const amount = item.total_cents * quantity / item.quantity / 100;
+  addExtra({ name: item.name, amount, scope: 'unit' });
+  calculate();
+  catalogPickerStatus.textContent = `${item.name} adicionado por peça.`;
 };
 
 async function start() {

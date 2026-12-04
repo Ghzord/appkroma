@@ -6,30 +6,10 @@ const { promisify } = require('node:util');
 const { existsSync, mkdirSync, readFileSync } = require('node:fs');
 const { join, resolve, dirname } = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const supabaseConfig = require('./supabase-config');
 
 const envPath = join(__dirname, '.env');
 if (existsSync(envPath)) process.loadEnvFile(envPath);
-
-function supabaseConfig() {
-  const rawUrl = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
-  if (!rawUrl && !key) return null;
-  if (!rawUrl || !key) throw new Error('Configure SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY juntas.');
-  const url = new URL(rawUrl);
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('SUPABASE_URL deve ser a URL HTTPS do projeto, sem caminho.');
-  }
-  let publicKey = /^sb_publishable_[a-zA-Z0-9_-]+$/.test(key);
-  if (!publicKey && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(key)) {
-    try {
-      publicKey = JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role === 'anon';
-    } catch {
-      publicKey = false;
-    }
-  }
-  if (!publicKey) throw new Error('Use apenas uma chave Publishable ou anon legada do Supabase.');
-  return { url: url.origin, key };
-}
 
 const cloud = supabaseConfig();
 const derive = promisify(scrypt);
@@ -70,6 +50,14 @@ db?.exec(`
     PRIMARY KEY (user_id, id)
   );
   CREATE INDEX IF NOT EXISTS admin_records_by_owner ON admin_records (user_id, entry_date, id);
+  CREATE TABLE IF NOT EXISTS cost_catalog (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 120),
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 1000000),
+    total_cents INTEGER NOT NULL CHECK (total_cents BETWEEN 1 AND 100000000),
+    PRIMARY KEY (user_id, id)
+  );
 `);
 
 if (db) {
@@ -355,6 +343,37 @@ async function administrationApi(req, res, path, user) {
   throw new RequestError(404, 'Lançamento não encontrado.');
 }
 
+async function costCatalogApi(req, res, path, user) {
+  const columns = 'id, name, quantity, total_cents';
+  const id = /^\/api\/cost-catalog\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  const root = path === '/api/cost-catalog';
+  if (root && req.method === 'GET') {
+    const items = db.prepare(`SELECT ${columns} FROM cost_catalog WHERE user_id = ? ORDER BY name, id`).all(user.id);
+    return reply(res, 200, { items });
+  }
+  if ((root && req.method === 'POST') || (id && req.method === 'PUT')) {
+    const body = await readBody(req);
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const { quantity, total_cents } = body;
+    if (!name || name.length > 120 || !Number.isInteger(quantity) || quantity < 1 || quantity > 1_000_000 || !cents(total_cents, 1)) {
+      throw new RequestError(400, 'Informe nome, quantidade e total pago válidos.');
+    }
+    if (root) {
+      db.prepare(`INSERT INTO cost_catalog (user_id, ${columns}) VALUES (?, ?, ?, ?, ?)`)
+        .run(user.id, randomUUID(), name, quantity, total_cents);
+      return reply(res, 201, {});
+    }
+    const updated = db.prepare('UPDATE cost_catalog SET name = ?, quantity = ?, total_cents = ? WHERE user_id = ? AND id = ?')
+      .run(name, quantity, total_cents, user.id, id);
+    if (updated.changes) return reply(res, 200, {});
+  }
+  if (id && req.method === 'DELETE') {
+    const deleted = db.prepare('DELETE FROM cost_catalog WHERE user_id = ? AND id = ?').run(user.id, id);
+    if (deleted.changes) return reply(res, 200, {});
+  }
+  throw new RequestError(404, 'Custo cadastrado não encontrado.');
+}
+
 async function api(req, res, path) {
   const method = req.method;
   if (method === 'GET' && path === '/api/config') {
@@ -382,6 +401,7 @@ async function api(req, res, path) {
   }
   if (path === '/api/filaments' || path.startsWith('/api/filaments/')) return filamentApi(req, res, path, user);
   if (path === '/api/admin' || path.startsWith('/api/admin/')) return administrationApi(req, res, path, user);
+  if (path === '/api/cost-catalog' || path.startsWith('/api/cost-catalog/')) return costCatalogApi(req, res, path, user);
 
   if (path === '/api/calculations') {
     if (method === 'GET') {

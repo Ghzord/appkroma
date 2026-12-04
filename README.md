@@ -41,6 +41,8 @@ Para guardar os lançamentos e metas da Administração na conta, execute també
 
 Para salvar a situação dos rolos no estoque da conta, execute `supabase/migrations/20261204000400_kroma_filament_status.sql` no SQL Editor. Os rolos já cadastrados passam a aparecer como **Em uso** e podem ser editados na tela de Filamentos.
 
+Para salvar os insumos da aba **Custos** na conta, execute `supabase/migrations/20261204000500_kroma_cost_catalog.sql` no SQL Editor. Na calculadora, selecione um insumo em **Custos adicionais** e informe quantas unidades usa por peça.
+
 Contas do SQLite precisam de um novo cadastro no Supabase. Para levar os cálculos, exporte o histórico da conta no modo SQLite antes de mudar a configuração, depois entre na conta nova e importe o arquivo pelo Histórico. O arquivo SQLite pode ser mantido como backup.
 
  
