@@ -193,7 +193,7 @@ async function api(path, method = 'GET', body) {
   if (path === 'config' && (!response.ok || !data || !Object.hasOwn(data, 'supabase'))) {
     throw new Error(data?.error || 'Esta página não encontrou a configuração do Kroma.');
   }
-  if (response.status === 401 && /^(calculations|filaments|admin|cost-catalog)(\/|$)/.test(path) && user) {
+  if (response.status === 401 && /^(calculations|filaments|admin|cost-catalog|orders)(\/|$)/.test(path) && user) {
     setUser(null);
     page('entrar');
     el('login-error').textContent = 'A sessão terminou. Entre novamente.';
@@ -226,6 +226,7 @@ function setUser(nextUser) {
     el('filament-status').textContent = '';
     resetCostCatalog();
     administration?.reset();
+    orders.reset();
   }
   el('login-link').hidden = Boolean(user);
   el('account-link').hidden = !user;
@@ -328,9 +329,33 @@ async function importHistory(readRecords) {
 const screens = new Map(
   [...document.querySelectorAll('[data-page-title]')].map(screen => [screen.id, screen])
 );
-const navLinks = document.querySelectorAll('nav .nav');
+const mainNav = el('main-nav');
+const navToggle = el('nav-toggle');
+const navLinks = mainNav.querySelectorAll('.nav');
+
+function setMenuOpen(open) {
+  navToggle.setAttribute('aria-expanded', String(open));
+}
+
+navToggle.addEventListener('click', () => setMenuOpen(navToggle.getAttribute('aria-expanded') !== 'true'));
+mainNav.addEventListener('click', event => {
+  if (event.target.closest('.nav')) {
+    if (navToggle.getAttribute('aria-expanded') === 'true') navToggle.focus();
+    setMenuOpen(false);
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+    setMenuOpen(false);
+    navToggle.focus();
+  }
+});
+document.addEventListener('click', event => {
+  if (!mainNav.contains(event.target) && !navToggle.contains(event.target)) setMenuOpen(false);
+});
 
 function showPage() {
+  setMenuOpen(false);
   let screen = screens.get(window.location.hash.slice(1)) || screens.get('inicio');
   if (screen.id === 'conta' && !user) screen = screens.get('entrar');
   if (user && (screen.id === 'entrar' || screen.id === 'cadastro')) screen = screens.get('conta');
@@ -355,6 +380,7 @@ function showPage() {
   if (screen.id === 'filamentos') refreshFilaments();
   else filamentEditDialog.close();
   if (screen.id === 'custos' || screen.id === 'calc') refreshCostCatalog();
+  if (screen.id === 'pedidos') orders.refresh();
   if (screen.id === 'administracao') {
     if (administration) administration.refresh();
     else el('admin-status').textContent = 'Reinicie o servidor Kroma para carregar a Administração.';
@@ -1204,4 +1230,5 @@ const administration = typeof initAdministration === 'function' ?
     openDeleteDialog,
     loadCalculations: async () => user ? (await api('calculations')).records : localRecords()
   }) : null;
+const orders = initOrders({ api, getUser: () => user, money });
 start();

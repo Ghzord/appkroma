@@ -3,18 +3,20 @@
 <header class="site-header">
   <div class="topbar">
     <a class="brand" href="#inicio"><img class="logo" src="kroma-icon.svg" width="40" height="40" alt=""><div><strong>Kroma</strong><small>Creative Lab</small></div></a>
-    <nav aria-label="Navegação principal">
+    <button id="nav-toggle" class="nav-toggle button secondary" type="button" aria-controls="main-nav" aria-expanded="false">Menu</button>
+    <nav id="main-nav" aria-label="Navegação principal">
       <a class="nav active" href="#inicio" aria-current="page"><i class="fi fi-rr-home" aria-hidden="true"></i>Início</a>
       <a class="nav" href="#calc"><i class="fi fi-rr-calculator" aria-hidden="true"></i>Calculadora</a>
       <a class="nav" href="#filamentos"><i class="fi fi-rr-cube" aria-hidden="true"></i>Filamentos</a>
       <a class="nav" href="#custos"><span class="nav-currency" aria-hidden="true">$</span>Custos</a>
       <a class="nav" href="#history"><i class="fi fi-rr-time-past" aria-hidden="true"></i>Histórico</a>
       <a class="nav" href="#administracao"><i class="fi fi-rr-chart-line-up" aria-hidden="true"></i>Administração</a>
+      <a class="nav" href="#pedidos"><i class="fi fi-rr-label" aria-hidden="true"></i>Pedidos</a>
       <a class="nav" href="#guia"><i class="fi fi-rr-book-alt" aria-hidden="true"></i>Guia</a>
     </nav>
     <div class="account-tools">
       <a id="login-link" class="button secondary page-link" href="#entrar">Entrar</a>
-      <a id="account-link" class="account-link" href="#conta" hidden>
+      <a id="account-link" class="account-link" href="#conta" aria-label="Minha conta" hidden>
         <span id="account-link-avatar" class="account-avatar" aria-hidden="true"></span>
         <span>Minha conta</span>
         <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
@@ -54,6 +56,11 @@
         <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-calculator"></i></span>Calculadora</h3>
         <p>Use o peso e o tempo do fatiador para calcular o custo de uma peça ou lote. Some insumos e taxas para conferir o preço de venda e o lucro estimado.</p>
         <a class="button page-link" href="#calc">Abrir calculadora <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
+      </section>
+      <section class="home-tool">
+        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-label"></i></span>Pedidos</h3>
+        <p>Cadastre seus pedidos e acompanhe a produção, a entrega e o pagamento.</p>
+        <a class="button page-link" href="#pedidos">Ver pedidos <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
       </section>
       <section class="home-tool">
         <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-time-past"></i></span>Histórico</h3>
@@ -138,7 +145,6 @@
       <p>Selecione o canal e informe as taxas aplicáveis. A calculadora usa as taxas e a margem desejada para estimar o preço por unidade e o lucro.</p>
     </article>
   </div>
-<p class="guide-credit"><a href="https://www.flaticon.com/uicons">Ícones de interface por Flaticon</a></p>
 </section><section id="administracao" class="admin-page" data-page-title="Administração" hidden>
   <div class="heading admin-heading">
     <div>
@@ -303,6 +309,36 @@
     </div>
   </div>
 </section>
+<section id="pedidos" data-page-title="Pedidos" hidden>
+  <div class="heading"><div><h1>Pedidos<span>.</span></h1><p>Acompanhe a produção, a entrega e o pagamento de cada pedido.</p></div></div>
+  <div class="orders-layout">
+    <form class="card orders-form" id="orders-form">
+      <h2>Novo pedido</h2>
+      <div class="fields orders-fields">
+        <label class="orders-product-field">Nome do produto <input name="product" maxlength="120" required placeholder="Ex.: Suporte de celular"></label>
+        <label>Cliente <input name="customer" maxlength="120"></label>
+        <label>Número do pedido <input name="reference" maxlength="80"></label>
+        <label>Quantidade <input name="quantity" type="number" min="1" max="10000" step="1" value="1" required></label>
+        <label>Valor total (R$) <input name="total" type="number" min="0" max="1000000" step=".01"></label>
+        <label>Etapa <select name="stage"></select></label>
+        <label>Pagamento <select name="paid"><option value="false">Pendente</option><option value="true">Pago</option></select></label>
+      </div>
+      <p id="orders-error" class="error" role="alert"></p>
+      <div class="orders-actions">
+        <button id="orders-save" class="button primary" type="submit">Cadastrar pedido</button>
+      </div>
+    </form>
+    <div class="card orders-panel">
+      <div class="orders-heading"><h2>Seus pedidos</h2><button id="orders-refresh" class="button secondary" type="button">Atualizar</button></div>
+      <div class="fields orders-filters">
+        <label>Filtrar por etapa <select id="orders-stage-filter"><option value="">Todas as etapas</option></select></label>
+        <label>Filtrar por pagamento <select id="orders-payment-filter"><option value="">Todos os pagamentos</option><option value="false">Pendente</option><option value="true">Pago</option></select></label>
+      </div>
+      <p id="orders-status" class="orders-status" role="status"></p>
+      <div id="orders-list"></div>
+    </div>
+  </div>
+</section>
 <section id="entrar" data-page-title="Entrar" hidden>
   <div class="card account-card">
     <h1>Entrar</h1>
@@ -417,7 +453,7 @@
     </div>
   </form>
 </dialog>
-<script src="supabase-client.js"></script><script src="admin.js"></script><script src="app.js"></script></body></html>
+<script src="supabase-client.js"></script><script src="admin.js"></script><script src="orders.js"></script><script src="app.js"></script></body></html>
 
 
 

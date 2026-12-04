@@ -260,6 +260,7 @@ async function connectSupabase(config) {
     }
     if (path === 'filaments' || path.startsWith('filaments/')) return filamentRequest(path, method, body, owner);
     if (path === 'admin' || path.startsWith('admin/')) return administrationRequest(path, method, body, owner);
+    if (path === 'orders' || path.startsWith('orders/')) return ordersRequest(path, method, body, owner);
     if (path === 'cost-catalog' || path.startsWith('cost-catalog/')) return costCatalogRequest(path, method, body, owner);
     if (path === 'calculations/import' && method === 'POST') {
       return { count: await importRows(owner, body.records) };
@@ -283,4 +284,34 @@ async function connectSupabase(config) {
     }
     throw new Error('Operação não encontrada.');
   };
+
+  async function ordersRequest(path, method, body, owner) {
+    const table = () => client.from('kroma_orders');
+    const columns = 'id,product,customer,reference,quantity,total_cents,stage,paid,created_at,revision,history';
+    if (path === 'orders' && method === 'GET') {
+      const orders = [];
+      for (let offset = 0;; offset += 100) {
+        const result = await table().select(columns).eq('user_id', owner)
+          .order('created_at', { ascending: false }).order('id').range(offset, offset + 99);
+        if (result.error?.code === 'PGRST205') throw new Error('Execute a migração de Pedidos no Supabase.');
+        const rows = unwrap(result);
+        orders.push(...rows);
+        if (rows.length < 100) return { orders };
+      }
+    }
+    if (path === 'orders' && method === 'POST') {
+      const result = await table().insert(body).select(columns).single();
+      return { order: unwrap(result) };
+    }
+    const id = /^orders\/([a-f0-9-]{36})$/.exec(path)?.[1];
+    if (id && method === 'PUT') {
+      const { revision, ...changes } = body;
+      const result = await table().update(changes).eq('user_id', owner).eq('id', id)
+        .eq('revision', revision).select(columns).maybeSingle();
+      const order = unwrap(result);
+      if (order) return { order };
+      throw new Error('Este pedido mudou em outra aba. Atualize a lista antes de editar novamente.');
+    }
+    throw new Error('Operação de pedidos não encontrada.');
+  }
 }

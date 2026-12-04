@@ -58,6 +58,12 @@ db?.exec(`
     total_cents INTEGER NOT NULL CHECK (total_cents BETWEEN 1 AND 100000000),
     PRIMARY KEY (user_id, id)
   );
+  CREATE TABLE IF NOT EXISTS orders (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, created_at TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0,
+    data TEXT NOT NULL, history TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+  );
 `);
 
 if (db) {
@@ -76,6 +82,7 @@ const staticFiles = new Map(Object.entries({
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/admin.js': ['admin.js', 'text/javascript; charset=utf-8'],
+  '/orders.js': ['orders.js', 'text/javascript; charset=utf-8'],
   '/supabase-client.js': ['supabase-client.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/kroma-icon.svg': ['kroma-icon.svg', 'image/svg+xml'],
@@ -374,6 +381,53 @@ async function costCatalogApi(req, res, path, user) {
   throw new RequestError(404, 'Custo cadastrado não encontrado.');
 }
 
+async function ordersApi(req, res, path, user) {
+  const rowToOrder = row => ({
+    ...JSON.parse(row.data), id: row.id, created_at: row.created_at,
+    revision: row.revision, history: JSON.parse(row.history)
+  });
+  const root = path === '/api/orders';
+  if (root && req.method === 'GET') {
+    const rows = db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, id').all(user.id);
+    return reply(res, 200, { orders: rows.map(rowToOrder) });
+  }
+
+  const id = /^\/api\/orders\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  const creating = root && req.method === 'POST';
+  if (!creating && !(id && req.method === 'PUT')) throw new RequestError(404, 'Pedido não encontrado.');
+
+  const body = await readBody(req);
+  const product = typeof body.product === 'string' ? body.product.trim() : '';
+  const { customer, reference, quantity, total_cents, stage, paid, revision } = body;
+  if (!product || product.length > 120 || typeof customer !== 'string' || customer.length > 120 ||
+    typeof reference !== 'string' || reference.length > 80 || !Number.isInteger(quantity) ||
+    quantity < 1 || quantity > 10000 || (total_cents !== null && !cents(total_cents, 0)) ||
+    !['pending', 'producing', 'ready', 'shipped', 'delivered', 'cancelled'].includes(stage) ||
+    typeof paid !== 'boolean') {
+    throw new RequestError(400, 'Confira os dados do pedido.');
+  }
+
+  const data = { product, customer, reference, quantity, total_cents, stage, paid };
+  const at = new Date().toISOString();
+  const event = { at, stage, paid };
+  if (creating) {
+    const order = { ...data, id: randomUUID(), created_at: at, revision: 0, history: [event] };
+    db.prepare('INSERT INTO orders (user_id, id, created_at, data, history) VALUES (?, ?, ?, ?, ?)')
+      .run(user.id, order.id, at, JSON.stringify(data), JSON.stringify(order.history));
+    return reply(res, 201, { order });
+  }
+
+  const row = db.prepare('SELECT * FROM orders WHERE user_id = ? AND id = ?').get(user.id, id);
+  if (!row) throw new RequestError(404, 'Pedido não encontrado.');
+  const current = rowToOrder(row);
+  if (current.revision !== revision) throw new RequestError(409, 'Este pedido mudou em outra aba. Atualize a lista antes de editar novamente.');
+  const history = current.stage !== stage || current.paid !== paid ? [...current.history, event] : current.history;
+  const updated = db.prepare('UPDATE orders SET data = ?, history = ?, revision = revision + 1 WHERE user_id = ? AND id = ? AND revision = ?')
+    .run(JSON.stringify(data), JSON.stringify(history), user.id, id, revision);
+  if (!updated.changes) throw new RequestError(409, 'Este pedido mudou em outra aba. Atualize a lista antes de editar novamente.');
+  return reply(res, 200, { order: { ...current, ...data, history, revision: revision + 1 } });
+}
+
 async function api(req, res, path) {
   const method = req.method;
   if (method === 'GET' && path === '/api/config') {
@@ -401,6 +455,7 @@ async function api(req, res, path) {
   }
   if (path === '/api/filaments' || path.startsWith('/api/filaments/')) return filamentApi(req, res, path, user);
   if (path === '/api/admin' || path.startsWith('/api/admin/')) return administrationApi(req, res, path, user);
+  if (path === '/api/orders' || path.startsWith('/api/orders/')) return ordersApi(req, res, path, user);
   if (path === '/api/cost-catalog' || path.startsWith('/api/cost-catalog/')) return costCatalogApi(req, res, path, user);
 
   if (path === '/api/calculations') {

@@ -46,6 +46,12 @@ Para salvar os insumos da aba **Custos** na conta, execute `supabase/migrations/
 Contas do SQLite precisam de um novo cadastro no Supabase. Para levar os cálculos, exporte o histórico da conta no modo SQLite antes de mudar a configuração, depois entre na conta nova e importe o arquivo pelo Histórico. O arquivo SQLite pode ser mantido como backup.
 
  
+## Acompanhar pedidos
+
+Na aba **Pedidos**, cadastre cada venda e use **Editar** para mudar a etapa de produção ou entrega e marcar o pagamento. O **Histórico do pedido** registra quando cada etapa ou situação de pagamento foi alterada.
+
+Para salvar pedidos na conta Supabase, execute `supabase/migrations/20261204000700_kroma_orders.sql` no SQL Editor antes de publicar a versão que inclui a aba. Sem login, os pedidos ficam neste navegador.
+
 ## Adicionar uma tela
 
 Em `dist/index.html`, crie uma seção com `id` único, `data-page-title` e `hidden`. Inclua no menu um link com a classe `nav` e o `href` apontando para o ID da seção, como `#guia`. A navegação reconhece a nova tela automaticamente.
