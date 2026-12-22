@@ -571,6 +571,31 @@ async function api(req, res, path) {
     db.prepare('INSERT OR IGNORE INTO quote_folders (user_id,name) VALUES (?,?)').run(user.id, name.trim());
     return reply(res, 200, {});
   }
+  if (path === '/api/quote-folders' && (method === 'PUT' || method === 'DELETE')) {
+    const body = await readBody(req);
+    const from = body.from;
+    const to = method === 'DELETE' ? '' : body.to;
+    if (typeof from !== 'string' || !from.trim() || typeof to !== 'string' ||
+        (method === 'PUT' && (!to.trim() || to !== to.trim() || to.length > 70))) {
+      throw new RequestError(400, 'Nome da pasta inválido.');
+    }
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const exists = db.prepare(`SELECT 1 FROM quote_folders WHERE user_id=? AND name=?
+        UNION ALL SELECT 1 FROM calculations WHERE user_id=? AND json_extract(data,'$.values.folder')=? LIMIT 1`);
+      if (!exists.get(user.id, from, user.id, from)) throw new RequestError(404, 'Pasta não encontrada.');
+      if (to && exists.get(user.id, to, user.id, to)) throw new RequestError(409, 'Essa pasta já existe.');
+      db.prepare('DELETE FROM quote_folders WHERE user_id=? AND name=?').run(user.id, from);
+      if (to) db.prepare('INSERT INTO quote_folders (user_id,name) VALUES (?,?)').run(user.id, to);
+      db.prepare(`UPDATE calculations SET data=json_set(data,'$.values.folder',?)
+        WHERE user_id=? AND json_extract(data,'$.values.folder')=?`).run(to, user.id, from);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+    return reply(res, 200, {});
+  }
   if (path === '/api/cost-profile' && method === 'GET') {
     const row = db.prepare('SELECT data FROM cost_profiles WHERE user_id=?').get(user.id);
     return reply(res, 200, { profile: row ? JSON.parse(row.data) : null });

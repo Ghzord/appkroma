@@ -262,6 +262,15 @@ async function connectSupabase(config) {
     }
     if (path === 'filaments' || path.startsWith('filaments/')) return filamentRequest(path, method, body, owner);
     if (path === 'quote-folders') {
+      if (method === 'PUT' || method === 'DELETE') {
+        const result = await client.rpc('kroma_change_quote_folder', {
+          old_name: body.from, new_name: method === 'DELETE' ? null : body.to, expected_owner: owner
+        });
+        if (result.error?.code === 'PGRST202') throw Error('A edição de pastas ainda precisa ser habilitada no Supabase.');
+        if (result.error?.code === 'P0001') throw Error(result.error.message);
+        if (result.error?.code === '23505') throw Error('Essa pasta já existe.');
+        return unwrap(result);
+      }
       const folders = client.from('kroma_quote_folders');
       const result = method === 'GET' ? await folders.select('name').eq('user_id', owner) :
         await folders.insert({ user_id: owner, name: body.name });
@@ -300,7 +309,8 @@ async function connectSupabase(config) {
         const result = await client.rpc('kroma_delete_inventory_item', {
           item_id: path.split('/')[1], expected_revision: body.revision, expected_owner: owner
         });
-        if (result.error?.code === 'PGRST202') throw Error('Execute a migração de exclusão do Estoque no Supabase.');
+        if (result.error?.code === 'PGRST202') throw Error('A API não encontrou a função de excluir itens do estoque (PGRST202). Avise o administrador.');
+        if (result.error?.code === '42501') throw Error('O banco recusou a permissão para excluir este item (42501). Avise o administrador.');
         if (result.error?.code === 'P0001') throw Error(result.error.message);
         return unwrap(result);
       }
@@ -374,7 +384,7 @@ async function connectSupabase(config) {
     if (id && method === 'DELETE') {
       const result = await table().delete().eq('user_id', owner).eq('id', id)
         .eq('revision', body.revision).select('id').maybeSingle();
-      if (result.error?.code === '42501') throw new Error('Execute a migração de exclusão de pedidos no Supabase.');
+      if (result.error?.code === '42501') throw new Error('O banco recusou a permissão para excluir este pedido (42501). Avise o administrador.');
       if (!unwrap(result)) throw new Error('Pedido alterado ou sem permissão para excluir. Atualize a lista.');
       return { ok: true };
     }

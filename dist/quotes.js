@@ -1,6 +1,6 @@
 ﻿'use strict';
 
-function initQuotes({ el, api, getUser, records, render, money, savedQuantity, orderTotal }) {
+function initQuotes({ el, api, getUser, records, render, money, savedQuantity, orderTotal, storage, openDeleteDialog }) {
   const dialog = el('quote-dialog'), form = el('quote-form'), fields = form.elements;
   const folderDialog = el('folder-dialog'), folderForm = el('folder-form');
   const keys = ['customer','documentId','whatsapp','email','notes','folder'];
@@ -9,6 +9,7 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
   const number = item => String(item.id).replace(/-/g, '').slice(-8).toUpperCase();
   const folderName = item => String(item.values.folder || '');
   let folders = [], selected = null, draft = {}, generation = 0;
+  let editingFolder = null;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     element.textContent = text;
@@ -29,7 +30,66 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
     el('quote-search').value = el('quote-market').value = '';
     render();
   }
+  const menu = node('div', '', 'folder-menu');
+  menu.setAttribute('popover', 'auto');
+  const rename = node('button', 'Renomear');
+  const remove = node('button', 'Excluir pasta');
+  menu.append(rename, remove);
+  document.body.append(menu);
+  function actions(folder, button) {
+    const row = node('div', '', 'folder-line');
+    const more = node('button', '•••', 'folder-more');
+    more.type = 'button';
+    more.setAttribute('aria-label', 'Opções da pasta ' + folder);
+    more.setAttribute('aria-expanded', 'false');
+    more.onclick = () => {
+      if (more.getAttribute('aria-expanded') === 'true') return menu.hidePopover();
+      const rect = more.getBoundingClientRect();
+      menu.showPopover({ source: more });
+      more.setAttribute('aria-expanded', 'true');
+      menu.onbeforetoggle = event => {
+        if (event.newState === 'closed') more.setAttribute('aria-expanded', 'false');
+      };
+      menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + 'px';
+      menu.style.top = (rect.bottom + menu.offsetHeight + 8 < innerHeight ? rect.bottom + 4 : rect.top - menu.offsetHeight - 4) + 'px';
+      rename.onclick = () => { menu.hidePopover(); newFolder(folder); };
+      remove.onclick = () => {
+        menu.hidePopover();
+        openDeleteDialog({
+          screen: 'orcamentos', label: 'Excluir pasta',
+          description: 'Excluir “' + folder + '”? Os orçamentos serão mantidos em “Sem pasta”.',
+          remove: () => changeFolder(folder, ''),
+          onDeleted: render
+        });
+      };
+      rename.focus();
+    };
+    row.append(button, more);
+    return row;
+  }
+  async function changeFolder(from, to) {
+    const owner = getUser();
+    if (owner) {
+      await api('quote-folders', to ? 'PUT' : 'DELETE', { from, to });
+      if (owner !== getUser()) return;
+    }
+    const all = records();
+    for (const item of all) if (folderName(item) === from) item.values.folder = to;
+    const previous = owner ? folders : JSON.parse(localStorage.getItem(localKey) || '[]');
+    const next = previous.filter(name => name !== from);
+    if (to) next.push(to);
+    if (!owner) {
+      localStorage.setItem(localKey, JSON.stringify(next));
+      try { localStorage.setItem(storage, JSON.stringify(all)); }
+      catch (err) { localStorage.setItem(localKey, JSON.stringify(previous)); throw err; }
+    }
+    generation++;
+    folders = next;
+    if (draft.folder === from) draft.folder = to;
+    if (selected === from) selected = to;
+  }
   function filter(all) {
+    if (menu.matches(':popover-open')) menu.hidePopover();
     const query = normalize(el('quote-search').value);
     const channel = el('quote-market').value;
     const counts = new Map();
@@ -45,7 +105,7 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
       button.setAttribute('aria-pressed', String(folder === selected));
       button.append(node('span', label), node('b', folder === null ? all.length : counts.get(folder) || 0));
       button.onclick = () => selectFolder(folder);
-      container.append(button);
+      container.append(folder ? actions(folder, button) : button);
     }
     el('quote-heading').textContent = selected === null ? 'Todos os orçamentos' : selected || 'Sem pasta';
     el('quote-count').textContent = all.length;
@@ -58,19 +118,24 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
     try {
       const list = getUser() ? (await api('quote-folders')).folders : JSON.parse(localStorage.getItem(localKey) || '[]');
       if (token !== generation) return;
-      folders = [...new Set([...folders, ...list])];
+      folders = [...new Set(list)];
       if (dialog.open) choices(fields.folder.value);
       render();
     } catch (err) {
       if (token === generation) el('quote-status').textContent = err.message;
     }
   }
-  function newFolder() {
+  function newFolder(folder = null) {
+    editingFolder = folder;
     folderForm.reset();
+    el('folder-title').textContent = folder ? 'Renomear pasta' : 'Nova pasta';
+    folderForm.querySelector('.primary').textContent = folder ? 'Salvar alterações' : 'Criar pasta';
+    folderForm.elements.folderName.value = folder || '';
     el('folder-error').textContent = '';
     folderDialog.showModal();
+    folderForm.elements.folderName.select();
   }
-  el('create-folder').onclick = el('quote-new-folder').onclick = newFolder;
+  el('create-folder').onclick = el('quote-new-folder').onclick = () => newFolder();
   for (const modal of [dialog, folderDialog]) {
     for (const button of modal.querySelectorAll('[data-dismiss]')) button.onclick = () => modal.close();
     modal.oncancel = event => { if (modal.querySelector('form').inert) event.preventDefault(); };
@@ -80,13 +145,19 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
     if (folderForm.inert) return;
     const name = folderForm.elements.folderName.value.trim();
     const owner = getUser();
-    const existing = names(records());
+    if (name === editingFolder) return folderDialog.close();
+    const existing = names(records()).filter(n => n !== editingFolder);
     if (!name || existing.some(n => normalize(n) === normalize(name)) || ['todos','sem pasta'].includes(normalize(name))) {
       el('folder-error').textContent = 'Informe um nome de pasta diferente e não vazio.';
       return;
     }
     folderForm.inert = true;
     try {
+      if (editingFolder) {
+        await changeFolder(editingFolder, name);
+        if (owner === getUser()) { folderDialog.close(); render(); }
+        return;
+      }
       if (owner) await api('quote-folders','POST',{ name });
       else localStorage.setItem(localKey, JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(localKey) || '[]'), name])]));
       if (owner !== getUser()) return;
@@ -148,6 +219,7 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
       el('quote-search').value = el('quote-market').value = '';
     },
     reset() {
+      menu.hidePopover();
       generation++;
       folders = [];
       draft = {};

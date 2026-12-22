@@ -1340,7 +1340,7 @@ async function start() {
   showPage();
 }
 
-const quotes = initQuotes({ el, api, getUser: () => user, records, render, money, savedQuantity, orderTotal });
+const quotes = initQuotes({ el, api, getUser: () => user, records, render, money, savedQuantity, orderTotal, storage, openDeleteDialog });
 const costProfile = initCostProfile({ el, calculate, money, api, getUser: () => user, key: () => 'kroma-costs-v1:' + (user?.email || 'guest') });
 const inventory = initInventory({ api, getUser: () => user, openDeleteDialog });
 const administration = typeof initAdministration === 'function' ?

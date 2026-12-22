@@ -1378,6 +1378,15 @@ html.custom-menus select:not([multiple]) {
 #quote-folders button b { margin-left: auto; font-size: 13px; }
 #quote-folders button:hover, #quote-folders button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 #create-folder { width: 100%; color: var(--accent); margin-top: 12px; border-style: dashed; }
+.folder-line { display: flex; align-items: center; gap: 3px; min-width: 0; flex: none; }
+#quote-folders .folder-line > button:first-child { flex: 1 1 auto; min-width: 0; }
+#quote-folders .folder-more { flex: none; justify-content: center; width: 34px; height: 34px; letter-spacing: 1px; color: var(--accent); }
+#quote-folders .folder-more::before { display: none; }
+.folder-menu { position: fixed; inset: auto; margin: 0; padding: 5px; width: 164px; background: white; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 10px 30px #28104724; }
+.folder-menu button { display: block; width: 100%; border: none; background: transparent; text-align: left; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 9px; cursor: pointer; }
+.folder-menu button:hover, .folder-menu button:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.folder-menu button:last-child { color: #a52b32; }
+.folder-menu button:last-child:hover { background: #fff0f1; }
 .quote-search { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; }
 .quote-search > * { margin: 0; height: 48px; min-width: 0; }
 .quote-search #new-quote { padding: 10px 16px; white-space: nowrap; }
