@@ -1,6 +1,6 @@
 'use strict';
 
-function initOrders({ api, getUser, money }) {
+function initOrders({ api, getUser, money, openDeleteDialog }) {
   const stages = {
     pending: 'A produzir', producing: 'Em produção', ready: 'Pronto para envio',
     shipped: 'Enviado', delivered: 'Entregue', cancelled: 'Cancelado'
@@ -77,6 +77,27 @@ function initOrders({ api, getUser, money }) {
     document.getElementById('orders-edit-' + id)?.focus();
   }
 
+  function confirmRemoval(order) {
+    if (saving) return;
+    openDeleteDialog({
+      screen: 'pedidos', label: 'Excluir pedido',
+      description: `Excluir o pedido de “${order.product}”${order.customer ? ' para ' + order.customer : ''}? O histórico deste pedido também será apagado. Esta ação não pode ser desfeita.`,
+      remove: async () => {
+        if (getUser()) return api('orders/' + order.id, 'DELETE', { revision: order.revision });
+        const saved = localOrders();
+        const index = saved.findIndex(item => item.id === order.id && item.revision === order.revision);
+        if (index < 0) throw new Error('Pedido alterado ou excluído. Atualize a lista.');
+        saved.splice(index, 1);
+        localStorage.setItem(storage, JSON.stringify(saved));
+      },
+      onDeleted: () => {
+        records = records.filter(item => item.id !== order.id);
+        render();
+        return refresh();
+      }
+    });
+  }
+
   function render() {
     const list = get('list');
     list.replaceChildren();
@@ -102,8 +123,16 @@ function initOrders({ api, getUser, money }) {
       button.setAttribute('aria-label', 'Editar pedido: ' + order.product);
       button.addEventListener('click', () => { if (!saving) edit(order); });
       const isEditing = editing?.order.id === order.id;
-      button.hidden = isEditing;
-      heading.append(identity, button);
+      heading.append(identity);
+      if (!isEditing) {
+        const actions = element('div', '', 'orders-actions');
+        const remove = element('button', 'Excluir', 'button secondary supply-delete');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', 'Excluir pedido: ' + order.product);
+        remove.addEventListener('click', () => confirmRemoval(order));
+        actions.append(button, remove);
+        heading.append(actions);
+      }
       const labels = element('div', '', 'orders-badges');
       labels.append(element('span', stages[order.stage], 'orders-stage-badge'),
         element('span', payment(order.paid), order.paid ? 'orders-paid' : 'orders-unpaid'));

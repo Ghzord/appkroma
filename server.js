@@ -493,6 +493,14 @@ async function ordersApi(req, res, path, user) {
 
   const id = /^\/api\/orders\/([a-f0-9-]{36})$/.exec(path)?.[1];
   const creating = root && req.method === 'POST';
+  if (id && req.method === 'DELETE') {
+    const { revision } = await readBody(req);
+    if (!Number.isSafeInteger(revision) || revision < 0) throw new RequestError(400, 'Revisão inválida.');
+    const result = db.prepare('DELETE FROM orders WHERE user_id = ? AND id = ? AND revision = ?')
+      .run(user.id, id, revision);
+    if (!result.changes) throw new RequestError(409, 'Pedido alterado ou excluído. Atualize a lista.');
+    return reply(res, 200, { ok: true });
+  }
   if (!creating && !(id && req.method === 'PUT')) throw new RequestError(404, 'Pedido não encontrado.');
 
   const body = await readBody(req);

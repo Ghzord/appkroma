@@ -1039,7 +1039,9 @@ a:focus-visible, button:focus-visible {
 .orders-card-heading h3 { margin: 4px 0 0; font-size: 19px; overflow-wrap: anywhere; }
 .orders-card-heading .button { padding: 8px 13px; }
 .orders-card-heading .button:hover { background: var(--accent-soft); border-color: var(--line); color: var(--accent); }
-.orders-card-heading .button[hidden] { display: none; }
+.orders-card-heading { flex-wrap: wrap; }
+.orders-card-heading .supply-delete { color: #a52b32; }
+.orders-card-heading .supply-delete:hover { color: #88212b; background: #fff0f1; border-color: #f5cacf; }
 .orders-reference { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
 .orders-reference, .orders-status, .orders-empty, .orders-row details { color: var(--muted); font-size: 13px; }
 .orders-badges span { padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 650; }

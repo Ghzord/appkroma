@@ -1351,7 +1351,7 @@ const administration = typeof initAdministration === 'function' ?
     openDeleteDialog,
     loadCalculations: async () => user ? (await api('calculations')).records : localRecords()
   }) : null;
-const orders = initOrders({ api, getUser: () => user, money });
+const orders = initOrders({ api, getUser: () => user, money, openDeleteDialog });
 const products = initProducts({ api, getUser: () => user, openDeleteDialog });
 start();
 

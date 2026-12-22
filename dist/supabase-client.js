@@ -371,6 +371,13 @@ async function connectSupabase(config) {
       return { order: unwrap(result) };
     }
     const id = /^orders\/([a-f0-9-]{36})$/.exec(path)?.[1];
+    if (id && method === 'DELETE') {
+      const result = await table().delete().eq('user_id', owner).eq('id', id)
+        .eq('revision', body.revision).select('id').maybeSingle();
+      if (result.error?.code === '42501') throw new Error('Execute a migração de exclusão de pedidos no Supabase.');
+      if (!unwrap(result)) throw new Error('Pedido alterado ou sem permissão para excluir. Atualize a lista.');
+      return { ok: true };
+    }
     if (id && method === 'PUT') {
       const { revision, ...changes } = body;
       const result = await table().update(changes).eq('user_id', owner).eq('id', id)
