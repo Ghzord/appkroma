@@ -1,4 +1,4 @@
-const ids=['name','weight','filament','days','hours','minutes','machine','labor','failure','fees','fixedFee','margin','quantity'];
+﻿const ids=['name','weight','filament','days','hours','minutes','labor','failure','fees','fixedFee','margin','quantity'];
 const el=id=>document.getElementById(id), money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), num=id=>Number(el(id).value)||0, storage='kroma-calculos-v1';
 let result=null, market="Venda direta", editingId=null;
 function selectMarket(value,loadRates=false){market=value;const badge=el('r-market');badge.textContent=value;badge.className='market-badge '+(value==='Shopee'?'shopee':value==='Mercado Livre'?'ml':'direct');document.querySelectorAll('[data-market]').forEach(b=>{const active=b.dataset.market===value;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});if(loadRates){let rates={};try{rates=JSON.parse(localStorage.getItem(ratesKey())||'{}')}catch{}el('fees').value=rates[value]?.fees??0;el('fixedFee').value=rates[value]?.fixedFee??0;calculate()}}
@@ -103,7 +103,9 @@ function calculate() {
   const filament = num('weight') * num('filament') / 1000 * count;
   const minutesPerPiece = num('days') * 1440 + num('hours') * 60 + num('minutes');
   const totalMinutes = minutesPerPiece * count;
-  const machine = totalMinutes / 60 * num('machine');
+  const costs = costProfile.snapshot();
+  const machine = totalMinutes / 60 * Number(costs.machine);
+  const energy = totalMinutes / 60 * Number(costs['printer-watts']) / 1000 * Number(costs['energy-rate']);
   const additionalItems = items.filter(item => item.name.trim() || item.amount !== '');
   if (num('labor')) {
     additionalItems.unshift({ name: 'Mão de obra', amount: num('labor'), scope: el('labor-scope').value });
@@ -114,7 +116,7 @@ function calculate() {
     total: (Number(item.amount) || 0) * (item.scope === 'order' ? 1 : count)
   }));
   const extra = breakdown.reduce((sum, item) => sum + item.total, 0);
-  const productionCost = filament + machine + extra;
+  const productionCost = filament + machine + energy + extra;
   const failureRate = num('failure') / 100;
   const failure = productionCost * failureRate;
   const cost = productionCost + failure;
@@ -140,7 +142,7 @@ function calculate() {
     'Sugestão automática por unidade.';
   el('r-time').textContent = Math.floor(totalMinutes / 60) + ' h ' + String(totalMinutes % 60).padStart(2, '0') + ' min';
   renderExtraBreakdown(breakdown);
-  for (const [id, value] of Object.entries({ filament, machine, extra, failure, cost, fees, profit })) {
+  for (const [id, value] of Object.entries({ filament, machine, energy, extra, failure, cost, fees, profit })) {
     el('r-' + id).textContent = money(value);
   }
   el('r-profit').classList.toggle('negative-profit', profit < 0);
@@ -193,7 +195,7 @@ async function api(path, method = 'GET', body) {
   if (path === 'config' && (!response.ok || !data || !Object.hasOwn(data, 'supabase'))) {
     throw new Error(data?.error || 'Esta página não encontrou a configuração do Kroma.');
   }
-  if (response.status === 401 && /^(calculations|filaments|admin|cost-catalog|orders)(\/|$)/.test(path) && user) {
+  if (response.status === 401 && /^(calculations|filaments|admin|cost-catalog|orders|products|inventory|cost-profile|quote-folders)(\/|$)/.test(path) && user) {
     setUser(null);
     page('entrar');
     el('login-error').textContent = 'A sessão terminou. Entre novamente.';
@@ -210,6 +212,9 @@ function setUser(nextUser) {
   if (previousUser?.email !== user?.email) {
     accountRecords = [];
     historyRequest++;
+    quotes.reset();
+    el('history-list').replaceChildren();
+    costProfile.load();
     resetCalculation();
     el('history-search').value = '';
     el('history-market').value = '';
@@ -220,6 +225,8 @@ function setUser(nextUser) {
     deleteDialog.close();
     el('filament-in-use-list').replaceChildren();
     el('filament-stored-list').replaceChildren();
+    el('filament-search').value = '';
+    el('filament-filter').value = '';
     updateFilamentCounts();
     el('filament-form').reset();
     el('filament-form-error').textContent = '';
@@ -227,6 +234,8 @@ function setUser(nextUser) {
     resetCostCatalog();
     administration?.reset();
     orders.reset();
+    products.reset();
+    inventory.reset();
   }
   el('login-link').hidden = Boolean(user);
   el('account-link').hidden = !user;
@@ -253,15 +262,16 @@ function updateHistoryControls() {
 
 async function refreshHistory({ showLoading = true } = {}) {
   const request = ++historyRequest;
-  if (showLoading) el('history-status').textContent = 'Carregando histórico…';
+  const status = el(el('orcamentos').hidden ? 'history-status' : 'quote-status');
+  if (showLoading) status.textContent = 'Carregando registros…';
   try {
     const data = await api('calculations');
     if (request !== historyRequest) return;
     accountRecords = data.records;
     render();
-    if (showLoading) el('history-status').textContent = '';
+    if (showLoading) status.textContent = '';
   } catch (error) {
-    if (request === historyRequest) el('history-status').textContent = error.message;
+    if (request === historyRequest) status.textContent = error.message;
   }
 }
 
@@ -292,10 +302,11 @@ function configureAuth(formId, errorId, endpoint) {
 
 function removeCalculation(item) {
   const name = item.values.name?.trim() || 'Produto sem nome';
+  const gallery = !el('orcamentos').hidden;
   openDeleteDialog({
-    screen: 'history',
-    label: 'Excluir cálculo',
-    description: 'Remover o cálculo de “' + name + '” do histórico?',
+    screen: gallery ? 'orcamentos' : 'history',
+    label: gallery ? 'Excluir orçamento' : 'Excluir cálculo',
+    description: 'Remover “' + name + '” do Histórico e de Meus orçamentos? As duas abas usam o mesmo registro.',
     async remove() {
       if (user) await api('calculations/' + item.id, 'DELETE');
       else localStorage.setItem(storage, JSON.stringify(localRecords().filter(record => record.id !== item.id)));
@@ -305,7 +316,7 @@ function removeCalculation(item) {
       accountRecords = accountRecords.filter(record => record.id !== item.id);
       updateHistoryControls();
       render();
-      el('history-status').textContent = 'Cálculo excluído.';
+      el(gallery ? 'quote-status' : 'history-status').textContent = gallery ? 'Orçamento excluído.' : 'Cálculo excluído.';
     }
   });
 }
@@ -332,6 +343,44 @@ const screens = new Map(
 const mainNav = el('main-nav');
 const navToggle = el('nav-toggle');
 const navLinks = mainNav.querySelectorAll('.nav');
+const sidebarToggle = el('sidebar-toggle');
+for (const link of navLinks) {
+  const label = document.createElement('span');
+  label.className = 'nav-text';
+  label.textContent = link.lastChild.textContent;
+  link.lastChild.replaceWith(label);
+  link.title = label.textContent;
+}
+const sidebar = document.querySelector('.site-header');
+let sidebarPinned = false;
+let sidebarHovered = false;
+try { sidebarPinned = localStorage.getItem('kroma-sidebar') === 'pinned'; } catch {}
+function updateSidebar() {
+  const expanded = sidebarPinned || sidebarHovered || !!sidebar.querySelector(':focus-visible');
+  document.body.classList.toggle('pinned-sidebar', sidebarPinned);
+  sidebar.classList.toggle('is-expanded', expanded);
+  sidebarToggle.setAttribute('aria-expanded', String(expanded));
+  sidebarToggle.setAttribute('aria-pressed', String(sidebarPinned));
+  sidebarToggle.title = sidebarPinned ? 'Voltar à expansão automática' : 'Fixar menu aberto';
+  sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
+}
+sidebar.addEventListener('pointerenter', event => {
+  if (event.pointerType === 'touch') return;
+  sidebarHovered = true;
+  updateSidebar();
+});
+sidebar.addEventListener('pointerleave', () => {
+  sidebarHovered = false;
+  updateSidebar();
+});
+sidebar.addEventListener('focusin', updateSidebar);
+sidebar.addEventListener('focusout', () => queueMicrotask(updateSidebar));
+updateSidebar();
+sidebarToggle.onclick = () => {
+  sidebarPinned = !sidebarPinned;
+  updateSidebar();
+  try { localStorage.setItem('kroma-sidebar', sidebarPinned ? 'pinned' : 'auto'); } catch {}
+};
 
 function setMenuOpen(open) {
   navToggle.setAttribute('aria-expanded', String(open));
@@ -372,6 +421,15 @@ function showPage() {
 
   const title = screen.dataset.pageTitle;
   document.title = 'Kroma | ' + title;
+  if (screen.id !== 'calc') el('quote-dialog').close();
+  if (screen.id !== 'calc' && screen.id !== 'orcamentos') el('folder-dialog').close();
+  if (screen.id === 'calc' || screen.id === 'orcamentos') {
+    el('quote-status').textContent = '';
+    quotes.loadFolders();
+    render();
+    if (user) refreshHistory();
+    else el('quote-count').textContent = localRecords().length;
+  }
   if (screen.id === 'history') {
     updateHistoryControls();
     render();
@@ -381,6 +439,8 @@ function showPage() {
   else filamentEditDialog.close();
   if (screen.id === 'custos' || screen.id === 'calc') refreshCostCatalog();
   if (screen.id === 'pedidos') orders.refresh();
+  if (screen.id === 'catalogo') products.refresh();
+  if (screen.id === 'estoque') inventory.refresh();
   if (screen.id === 'administracao') {
     if (administration) administration.refresh();
     else el('admin-status').textContent = 'Reinicie o servidor Kroma para carregar a Administração.';
@@ -396,13 +456,16 @@ function page(name) {
 }
 function calculationValues() {
   const values = Object.fromEntries(ids.map(id => [id, el(id).value]));
+  Object.assign(values, costProfile.snapshot());
   values.laborScope = el('labor-scope').value;
   return values;
 }
 
 function loadCalculation(item) {
+  quotes.start(item.values);
   const defaults = { name: '', days: '', hours: '', minutes: '' };
   for (const id of ids) el(id).value = item.values[id] ?? defaults[id] ?? 0;
+  costProfile.restore(item.values);
   el('quantity').value = String(savedQuantity(item));
   setCostScope(el('labor-scope'), item.values.laborScope);
   const savedUnitPrice = isLegacyBatch(item) && Number.isFinite(item.price) && item.price > 0 ? item.price.toFixed(2) : '';
@@ -419,15 +482,24 @@ function loadCalculation(item) {
 }
 
 function render() {
-  const list = el('history-list');
-  const query = el('history-search').value.trim().toLocaleLowerCase('pt-BR');
+  const all = records();
+  el('quote-count').textContent = all.length;
+  const gallery = !el('orcamentos').hidden;
+  if (!gallery && el('history').hidden) return;
+  const list = el(gallery ? 'quote-list' : 'history-list');
+  const query = normalizeFilamentName(el('history-search').value.trim());
   const channel = el('history-market').value;
-  const data = records().filter(item => (item.values.name || '').toLocaleLowerCase('pt-BR').includes(query) &&
+  const data = gallery ? quotes.filter(all) : all.filter(item =>
+    normalizeFilamentName(item.values.name || '').includes(query) &&
     (!channel || (item.market || 'Venda direta') === channel));
   list.replaceChildren();
-  el('count').textContent = data.length + (data.length === 1 ? ' cálculo' : ' cálculos');
+  el(gallery ? 'quote-results' : 'count').textContent = data.length + (gallery ? ' orçamento' : ' cálculo') + (data.length === 1 ? '' : 's');
   if (!data.length) {
-    list.innerHTML = '<div class="empty">Nenhum cálculo salvo ainda.<br>Comece criando sua primeira precificação.</div>';
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = all.length ? 'Nenhum orçamento encontrado nesta seleção.' : 'Crie seu primeiro orçamento na calculadora.';
+    if (!gallery) empty.textContent = all.length ? 'Nenhum cálculo encontrado.' : 'Nenhum cálculo salvo ainda.';
+    list.append(empty);
     return;
   }
   for (const item of data) {
@@ -447,7 +519,13 @@ function render() {
     details.textContent = [
       quantity > 1 ? quantityLabel(quantity) : '', (item.values.weight || 0) + ' g', 'Custo un. ' + money(item.cost)
     ].filter(Boolean).join(' · ');
-    info.append(title, channelBadge, date, details);
+    const customer = document.createElement('p');
+    customer.className = 'quote-customer';
+    customer.textContent = item.values.customer || 'Cliente não informado';
+    const folder = document.createElement('p');
+    folder.textContent = [item.values.folder || 'Sem pasta',item.values.material].filter(Boolean).join(' · ');
+    if (gallery) info.append(title, customer, channelBadge, date, details, folder);
+    else info.append(title, channelBadge, date, details);
     const actions = document.createElement('div');
     actions.className = 'history-actions';
     const total = document.createElement('div');
@@ -467,17 +545,26 @@ function render() {
     const open = document.createElement('button');
     open.textContent = 'Abrir';
     open.onclick = () => {
-      if (isLegacyBatch(item)) change(null, 'Salvar como novo cálculo');
-      else change(item.id, 'Atualizar cálculo');
+      if (isLegacyBatch(item)) change(null, 'Salvar como novo orçamento');
+      else change(item.id, 'Atualizar orçamento');
     };
     const duplicate = document.createElement('button');
     duplicate.textContent = 'Duplicar';
-    duplicate.onclick = () => change(null, 'Salvar como novo cálculo');
+    duplicate.onclick = () => change(null, 'Salvar como novo orçamento');
     const del = document.createElement('button');
     del.className = 'history-delete';
     del.textContent = 'Excluir';
     del.onclick = () => removeCalculation(item);
-    actions.append(open, duplicate, del);
+    const pdf = document.createElement('button');
+    pdf.textContent = 'PDF';
+    pdf.title = 'Imprimir ou salvar em PDF';
+    pdf.onclick = () => quotes.printQuote(item);
+    actions.append(open, duplicate);
+    if (gallery) {
+      actions.append(pdf);
+      row.append(quotes.cover(item));
+    }
+    actions.append(del);
     row.append(info, total, actions);
     list.append(row);
   }
@@ -538,14 +625,18 @@ document.querySelectorAll('[data-market]').forEach(b=>b.onclick=()=>selectMarket
 ['fees','fixedFee'].forEach(id=>el(id).addEventListener('change',saveRates));
 el('add-extra').onclick=()=>{addExtra();calculate()};
 el('history-search').addEventListener('input',render);el('history-market').addEventListener('change',render);
+el('quote-search').addEventListener('input', render);
+el('quote-market').addEventListener('change', render);
 function resetCalculation() {
+  quotes.start();
   editingId = null;
-  el('save').textContent = 'Salvar cálculo';
+  el('save').textContent = 'Salvar orçamento';
   for (const id of ids) el(id).value = '';
   el('priceOverride').value = '';
   closePriceEditor();
   const defaults = { failure: 10, fees: 0, fixedFee: 0, margin: 30, quantity: 1 };
   for (const [id, value] of Object.entries(defaults)) el(id).value = value;
+  costProfile.restore();
   setCostScope(el('labor-scope'), 'unit');
   selectMarket('Venda direta');
   setExtras([]);
@@ -555,7 +646,12 @@ el('new').onclick = () => {
   resetCalculation();
   page('calc');
 };
-el('example').onclick=()=>{editingId=null;el('save').textContent='Salvar cálculo';el('priceOverride').value='';closePriceEditor();const ex={name:'Suporte para celular',weight:120,filament:120,days:0,hours:5,minutes:0,machine:1.5,labor:3,failure:10,fees:12,fixedFee:0,margin:30,quantity:1};ids.forEach(id=>el(id).value=ex[id]);setCostScope(el('labor-scope'),'unit');selectMarket('Venda direta');setExtras([{name:'Embalagem',amount:2}]);calculate()};
+el('new-quote').onclick = () => {
+  resetCalculation();
+  quotes.newInFolder();
+  page('calc');
+};
+el('example').onclick=()=>{quotes.start();editingId=null;el('save').textContent='Salvar orçamento';el('priceOverride').value='';closePriceEditor();const ex={name:'Suporte para celular',weight:120,filament:120,days:0,hours:5,minutes:0,machine:1.5,labor:3,failure:10,fees:12,fixedFee:0,margin:30,quantity:1};ids.forEach(id=>el(id).value=ex[id]??0);costProfile.restore(ex);setCostScope(el('labor-scope'),'unit');selectMarket('Venda direta');setExtras([{name:'Embalagem',amount:2}]);calculate()};
 el('save').onclick = async () => {
   calculate();
   if (!result.valid) {
@@ -563,9 +659,21 @@ el('save').onclick = async () => {
     return;
   }
 
+  quotes.open(Boolean(editingId));
+};
+el('quote-form').onsubmit = async event => {
+  event.preventDefault();
+  const form = el('quote-form');
+  if (form.inert) return;
+  calculate();
+  if (!result.valid) {
+    el('quote-error').textContent = 'Confira os valores na calculadora.';
+    return;
+  }
+  form.inert = true;
   const save = el('save');
   save.disabled = true;
-  const values = calculationValues();
+  const values = { ...calculationValues(), ...quotes.read() };
   const override = manualPrice();
   if (override !== null) values.priceOverride = String(override);
   const entry = { values, market, extras: extras(), price: result.price, cost: result.cost };
@@ -584,11 +692,13 @@ el('save').onclick = async () => {
     }
     if (savingUser !== user || initialFormState !== formState()) return;
     editingId = null;
-    save.textContent = 'Salvar cálculo';
-    page('history');
+    quotes.saved(values);
+    save.textContent = 'Salvar orçamento';
+    page('orcamentos');
   } catch (error) {
-    el('error').textContent = error.message;
+    el('quote-error').textContent = error.message;
   } finally {
+    form.inert = false;
     save.disabled = false;
   }
 };
@@ -763,10 +873,27 @@ async function stockRequest(path, method = 'GET', body) {
   }
 }
 
-function updateFilamentCounts() {
+const normalizeFilamentName = name => name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+el('filament-search').oninput = () => updateFilamentCounts(true);
+el('filament-filter').onchange = () => updateFilamentCounts(true);
+
+function updateFilamentCounts(revealMatches = false) {
+  const term = normalizeFilamentName(el('filament-search').value.trim());
+  const material = el('filament-filter').value;
   for (const group of ['in-use', 'stored']) {
-    const count = el(`filament-${group}-list`).childElementCount;
-    el(`filament-${group}-count`).textContent = count === 1 ? '1 rolo' : `${count} rolos`;
+    const list = el(`filament-${group}-list`);
+    const total = list.childElementCount;
+    let count = 0;
+    for (const card of list.children) {
+      card.hidden = !card.dataset.name.includes(term) || Boolean(material && card.dataset.material !== material);
+      if (!card.hidden) count++;
+    }
+    const label = total === 1 ? '1 rolo' : `${total} rolos`;
+    el(`filament-${group}-count`).textContent = term || material ? count + ' de ' + label : label;
+    list.classList.toggle('no-results', !count);
+    list.nextElementSibling.textContent = total ? 'Nenhum rolo encontrado.' :
+      group === 'stored' ? 'Nenhum rolo guardado na caixa.' : 'Nenhum rolo em uso.';
+    if (revealMatches && count && (term || material)) list.parentElement.open = true;
   }
 }
 
@@ -801,6 +928,8 @@ function filamentCard(filament) {
   const card = document.createElement('article');
   card.className = 'card filament-card';
   card.dataset.filamentId = filament.id;
+  card.dataset.name = normalizeFilamentName(filament.name);
+  card.dataset.material = filament.material;
   const identity = document.createElement('div');
   identity.className = 'filament-identity';
   const swatch = document.createElement('span');
@@ -919,9 +1048,11 @@ function removeFilamentCard(id) {
   if (restoreFocus) (next?.querySelector('.filament-edit') || filamentForm.elements.name).focus();
 }
 
-function openDeleteDialog({ screen, label, description, remove, onDeleted }) {
+function openDeleteDialog({ screen, label, description, remove, onDeleted, heading, destructive = true }) {
   pendingDelete = { screen, remove, onDeleted, owner: user };
-  el('delete-heading').textContent = label + '?';
+  el('delete-heading').textContent = heading || label + '?';
+  deleteButton.classList.toggle('danger', destructive);
+  deleteButton.classList.toggle('primary', !destructive);
   el('delete-description').textContent = description;
   el('delete-error').textContent = '';
   deleteButton.textContent = label;
@@ -1174,6 +1305,7 @@ costForm.onsubmit = async event => {
   } catch (error) {
     if (owner === user) errorText.textContent = error.message;
   } finally {
+
     save.disabled = false;
   }
 };
@@ -1218,17 +1350,25 @@ async function start() {
     el('register-error').textContent = accountStartupError;
   }
   setUser(session);
+  if (!session) costProfile.load();
   calculate();
   window.addEventListener('hashchange', showPage);
   showPage();
 }
 
+const quotes = initQuotes({ el, api, getUser: () => user, records, render, money, savedQuantity, orderTotal });
+const costProfile = initCostProfile({ el, calculate, money, api, getUser: () => user, key: () => 'kroma-costs-v1:' + (user?.email || 'guest') });
+const inventory = initInventory({ api, getUser: () => user, openDeleteDialog });
 const administration = typeof initAdministration === 'function' ?
   initAdministration({
+    inventory,
     api,
     getUser: () => user,
     openDeleteDialog,
     loadCalculations: async () => user ? (await api('calculations')).records : localRecords()
   }) : null;
 const orders = initOrders({ api, getUser: () => user, money });
+const products = initProducts({ api, getUser: () => user, openDeleteDialog });
 start();
+
+

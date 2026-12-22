@@ -1,6 +1,6 @@
 'use strict';
 
-function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }) {
+function initAdministration({ api, getUser, openDeleteDialog, loadCalculations, inventory }) {
   const el = id => document.getElementById(id);
   const root = el('administracao');
   const monthInput = el('admin-month');
@@ -11,7 +11,6 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
   const entryError = el('admin-entry-error');
   const historyCost = el('admin-history-cost');
   const historyCostStatus = el('admin-history-cost-status');
-  const guestKey = 'kroma-admin-v1';
   const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const formatMoney = cents => currency.format(cents / 100);
   const formatNumber = number => number.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
@@ -29,25 +28,28 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
 
   async function request(path, method = 'GET', body) {
     if (getUser()) return api(path, method, body);
-    const entries = JSON.parse(localStorage.getItem(guestKey) || '[]');
+    const entries = guestLedger.read();
     if (method === 'GET') {
       const period = path.slice('admin/'.length);
-      return { records: entries.filter(entry => entry.entry_date.startsWith(period + '-')) };
+      return { records: entries.filter(entry => entry.kind !== 'supply' && entry.entry_date.startsWith(period + '-')) };
     }
     const goal = path.startsWith('admin/goal/');
     const period = path.slice('admin/goal/'.length);
     const id = goal ? 'goal-' + period : method === 'POST' ?
       (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random()) : path.slice('admin/'.length);
     const remaining = entries.filter(entry => entry.id !== id);
+    const previous = entries.find(entry => entry.id === id);
+    if (!goal && method !== 'POST' && !previous) throw Error('Lançamento não encontrado.');
+    guestLedger.adjust(remaining, previous?.materials, body?.materials);
     if (method === 'DELETE') {
-      localStorage.setItem(guestKey, JSON.stringify(remaining));
+      guestLedger.save(remaining);
       return {};
     }
     const entry = goal ? {
       id, kind: 'goal', entry_date: period + '-01', name: 'Meta de faturamento',
       amount_cents: body.amount_cents, unit_cost_cents: 0, quantity: 1
     } : { id, ...body };
-    localStorage.setItem(guestKey, JSON.stringify([...remaining, entry]));
+    guestLedger.save([...remaining, entry]);
     return {};
   }
 
@@ -154,7 +156,8 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
       remove.onclick = () => {
         const label = record.kind === 'sale' ? 'Excluir venda' : 'Excluir despesa';
         openDeleteDialog({
-          screen: 'administracao', label, description: 'Remover “' + record.name + '” da Administração?',
+          screen: 'administracao', label, description: 'Remover “' + record.name + '” da Administração?' +
+            (Object.keys(record.materials || {}).length ? ' Os materiais usados voltarão ao estoque.' : ''),
           remove: () => request('admin/' + record.id, 'DELETE'),
           onDeleted: () => { void refresh(record.kind === 'sale' ? 'Venda excluída.' : 'Despesa excluída.'); }
         });
@@ -190,7 +193,7 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
     const period = monthInput.value;
     if (!isMonth(period)) {
       status.textContent = 'Selecione um mês válido antes de registrar um lançamento.';
-      monthInput.focus();
+      periodToggle.focus();
       return;
     }
     editing = { kind, id: record?.id, owner: getUser() };
@@ -210,6 +213,7 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
     fields.cost.value = (record?.unit_cost_cents ?? 0) / 100;
     entryError.textContent = '';
     entryDialog.showModal();
+    inventory.prepareSale(sale, record?.materials);
     if (sale) void loadHistoryCosts(editing);
   }
 
@@ -244,8 +248,74 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
   });
   entryForm.elements.cost.addEventListener('input', () => { historyCost.value = ''; });
 
-  monthInput.value = today().slice(0, 7);
-  monthInput.addEventListener('change', () => refresh());
+  const periodToggle = el('period-toggle');
+  const panel = el('period-panel');
+  const months = el('period-months');
+  const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' });
+  const names = Array.from({ length: 12 }, (_, i) => monthName.format(new Date(2000, i, 1)));
+  let year;
+  function displayPeriod(value) {
+    monthInput.value = value;
+    const name = names[Number(value.slice(5)) - 1];
+    el('period-value').textContent = name[0].toUpperCase() + name.slice(1) + ' de ' + value.slice(0, 4);
+  }
+  function closePeriod() {
+    panel.hidden = true;
+    periodToggle.setAttribute('aria-expanded', 'false');
+  }
+  function choosePeriod(value) {
+    displayPeriod(value);
+    closePeriod();
+    periodToggle.focus();
+    refresh();
+  }
+  function renderYear(next) {
+    year = next;
+    el('period-year').textContent = year;
+    el('period-prev').disabled = year <= 1900;
+    el('period-next').disabled = year >= 9998;
+    months.replaceChildren();
+    names.forEach((name, index) => {
+      const value = year + '-' + String(index + 1).padStart(2, '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name[0].toUpperCase() + name.slice(1, 3);
+      button.setAttribute('aria-label', name + ' de ' + year);
+      button.setAttribute('aria-pressed', String(value === monthInput.value));
+      if (value === today().slice(0, 7)) button.setAttribute('aria-current', 'date');
+      button.onclick = () => choosePeriod(value);
+      months.append(button);
+    });
+  }
+  displayPeriod(today().slice(0, 7));
+  periodToggle.onclick = () => {
+    if (!panel.hidden) return closePeriod();
+    renderYear(Number(monthInput.value.slice(0, 4)));
+    panel.hidden = false;
+    periodToggle.setAttribute('aria-expanded', 'true');
+    months.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  };
+  el('period-prev').onclick = () => renderYear(year - 1);
+  el('period-next').onclick = () => renderYear(year + 1);
+  el('period-today').onclick = () => choosePeriod(today().slice(0, 7));
+  const periodRoot = periodToggle.parentElement;
+  for (const event of ['pointerdown', 'focusin']) {
+    document.addEventListener(event, e => {
+      if (!panel.hidden && !periodRoot.contains(e.target)) closePeriod();
+    });
+  }
+  periodRoot.onkeydown = event => {
+    if (panel.hidden) return;
+    if (event.key === 'Escape') {
+      closePeriod();
+      periodToggle.focus();
+    }
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: 4, ArrowUp: -4 }[event.key];
+    if (step && months.contains(event.target)) {
+      event.preventDefault();
+      months.children[[...months.children].indexOf(event.target) + step]?.focus();
+    }
+  };
   for (const button of root.querySelectorAll('[data-admin-tab]')) button.onclick = () => showTab(button.dataset.adminTab);
   for (const button of root.querySelectorAll('[data-admin-new]')) button.onclick = () => showEntryForm(button.dataset.adminNew);
   const entrySave = entryForm.querySelector('[type="submit"]');
@@ -273,11 +343,12 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
     entrySave.disabled = entryCancel.disabled = true;
     entryError.textContent = '';
     try {
+      if (sale) entry.materials = inventory.usage();
       await request(pending.id ? 'admin/' + pending.id : 'admin', pending.id ? 'PUT' : 'POST', entry);
       if (pending !== editing || pending.owner !== getUser()) return;
       entryDialog.close();
       if (root.hidden) return;
-      monthInput.value = entry.entry_date.slice(0, 7);
+      displayPeriod(entry.entry_date.slice(0, 7));
       showTab(sale ? 'sales' : 'expenses');
       await refresh(sale ? 'Venda salva.' : 'Despesa salva.');
     } catch (error) {
@@ -307,7 +378,7 @@ function initAdministration({ api, getUser, openDeleteDialog, loadCalculations }
 
   return {
     refresh,
-    close: () => entryDialog.close(),
+    close: () => { closePeriod(); entryDialog.close(); },
     reset() {
       displayRequest++;
       editing = null;

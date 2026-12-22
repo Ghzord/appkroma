@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 async function connectSupabase(config) {
   if (!window.supabase) {
@@ -45,7 +45,7 @@ async function connectSupabase(config) {
   function calculation(input) {
     const { values, market = 'Venda direta', extras, price, cost } = input || {};
     const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor',
-      'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other'];
+      'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other', 'printer-watts', 'energy-rate', 'city', 'provider', 'printer', 'material', 'customer', 'documentId', 'whatsapp', 'email', 'notes', 'folder'];
     const validValue = value => (typeof value === 'string' && value.length <= 500) || Number.isFinite(value);
     if (!values || typeof values !== 'object' || Array.isArray(values) ||
       (values.name !== undefined && typeof values.name !== 'string') ||
@@ -177,8 +177,10 @@ async function connectSupabase(config) {
 
   async function administrationRequest(path, method, body, owner) {
     const table = () => client.from('kroma_admin_records');
-    const columns = 'id,kind,entry_date,name,amount_cents,unit_cost_cents,quantity';
+    const columns = 'id,kind,entry_date,name,amount_cents,unit_cost_cents,quantity,materials';
     const read = result => {
+      if (result.error?.code === 'P0001') throw new Error(result.error.message);
+      if (['42703','PGRST204'].includes(result.error?.code)) throw new Error('Execute a migração de Estoque no Supabase.');
       if (result.error?.code === 'PGRST205') {
         throw new Error('A tabela da Administração ainda precisa ser configurada no Supabase.');
       }
@@ -259,7 +261,72 @@ async function connectSupabase(config) {
       throw new Error('A sessão mudou ou terminou. Recarregue a página e entre novamente.');
     }
     if (path === 'filaments' || path.startsWith('filaments/')) return filamentRequest(path, method, body, owner);
+    if (path === 'quote-folders') {
+      const folders = client.from('kroma_quote_folders');
+      const result = method === 'GET' ? await folders.select('name').eq('user_id', owner) :
+        await folders.insert({ user_id: owner, name: body.name });
+      if (result.error?.code === 'PGRST205') throw Error('Execute a migração de pastas de orçamentos no Supabase.');
+      if (result.error?.code === '23505') throw Error('Já existe uma pasta com esse nome.');
+      return { folders: (unwrap(result) || []).map(row => row.name) };
+    }
+    if (path === 'cost-profile') {
+      const profiles = client.from('kroma_cost_profiles');
+      const result = method === 'GET' ? await profiles.select('data').eq('user_id', owner).maybeSingle() :
+        await profiles.upsert({ user_id: owner, data: body }, { onConflict: 'user_id' });
+      if (result.error?.code === 'PGRST205') throw Error('Execute a migração de configuração de custos no Supabase.');
+      return { profile: unwrap(result)?.data ?? null };
+    }
+    if (path === 'inventory' || path.startsWith('inventory/')) {
+      const table = () => client.from('kroma_inventory');
+      if (method === 'GET' && path.endsWith('/linked')) {
+        const result = await client.rpc('kroma_inventory_linked', { item_id: path.split('/')[1] });
+        if (result.error?.code === 'PGRST202') throw Error('Execute a migração de arquivamento do Estoque no Supabase.');
+        return { linked: unwrap(result) };
+      }
+      if (method === 'GET') {
+        const columns = path === 'inventory/options' ? 'id,name,quantity,archived' : 'id,name,quantity,description,photo,revision,archived';
+        const items = [];
+        for (;;) {
+          const result = await table().select(columns).eq('user_id', owner).order('id').range(items.length, items.length + 49);
+          if (result.error?.code === 'PGRST205') throw new Error('Execute a migração de Estoque no Supabase.');
+          if (result.error?.code === '42703') throw Error('Execute a migração de arquivamento do Estoque no Supabase.');
+          const rows = unwrap(result);
+          items.push(...rows);
+          if (rows.length < 50) return items;
+        }
+      }
+      if (method === 'POST') return unwrap(await table().insert({ ...body, user_id: owner }));
+      if (method === 'DELETE') {
+        const result = await client.rpc('kroma_delete_inventory_item', {
+          item_id: path.split('/')[1], expected_revision: body.revision, expected_owner: owner
+        });
+        if (result.error?.code === 'PGRST202') throw Error('Execute a migração de exclusão do Estoque no Supabase.');
+        if (result.error?.code === 'P0001') throw Error(result.error.message);
+        return unwrap(result);
+      }
+      const updated = unwrap(await table().update({ ...body, revision: body.revision + 1 })
+        .eq('user_id', owner).eq('id', path.split('/')[1]).eq('revision', body.revision).select('id').maybeSingle());
+      if (!updated) throw Error('Saldo alterado. Atualize a lista e reabra o item.');
+      return updated;
+    }
     if (path === 'admin' || path.startsWith('admin/')) return administrationRequest(path, method, body, owner);
+    if (path === 'products' || path.startsWith('products/')) {
+      const table = () => client.from('kroma_products');
+      if (method === 'GET') {
+        const products = [];
+        for (let offset = 0;; offset += 50) {
+          const result = await table().select('id,data').eq('user_id', owner)
+            .order('created_at', { ascending: false }).order('id').range(offset, offset + 49);
+          if (result.error?.code === 'PGRST205') throw new Error('Execute a migração do Catálogo no Supabase.');
+          const rows = unwrap(result);
+          products.push(...rows);
+          if (rows.length < 50) return products;
+        }
+      }
+      if (method === 'POST') return unwrap(await table().insert({ user_id: owner, data: body }));
+      const query = method === 'DELETE' ? table().delete() : table().update({ data: body });
+      return unwrap(await query.eq('user_id', owner).eq('id', path.split('/')[1]).select('id').single());
+    }
     if (path === 'orders' || path.startsWith('orders/')) return ordersRequest(path, method, body, owner);
     if (path === 'cost-catalog' || path.startsWith('cost-catalog/')) return costCatalogRequest(path, method, body, owner);
     if (path === 'calculations/import' && method === 'POST') {
@@ -315,3 +382,4 @@ async function connectSupabase(config) {
     throw new Error('Operação de pedidos não encontrada.');
   }
 }
+

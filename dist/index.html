@@ -1,18 +1,24 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kroma | Início</title><link rel="icon" type="image/svg+xml" href="kroma-icon.svg"><link rel="stylesheet" href="uicons-regular-rounded.css"><link rel="stylesheet" href="style.css"></head><body>
 <header class="site-header">
   <div class="topbar">
-    <a class="brand" href="#inicio"><img class="logo" src="kroma-icon.svg" width="40" height="40" alt=""><div><strong>Kroma</strong><small>Creative Lab</small></div></a>
+    <a class="brand" href="#inicio" aria-label="Kroma Creative Lab — Início"><img class="logo" src="kroma-icon.svg" width="40" height="40" alt=""><div><strong>Kroma</strong><small>Creative Lab</small></div></a>
+    <button id="sidebar-toggle" type="button" aria-label="Recolher menu" aria-expanded="true" aria-controls="main-nav" title="Recolher menu"><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></button>
     <button id="nav-toggle" class="nav-toggle button secondary" type="button" aria-controls="main-nav" aria-expanded="false">Menu</button>
     <nav id="main-nav" aria-label="Navegação principal">
+      <span class="nav-section">Principal</span>
       <a class="nav active" href="#inicio" aria-current="page"><i class="fi fi-rr-home" aria-hidden="true"></i>Início</a>
       <a class="nav" href="#calc"><i class="fi fi-rr-calculator" aria-hidden="true"></i>Calculadora</a>
-      <a class="nav" href="#filamentos"><i class="fi fi-rr-cube" aria-hidden="true"></i>Filamentos</a>
-      <a class="nav" href="#custos"><span class="nav-currency" aria-hidden="true">$</span>Custos</a>
       <a class="nav" href="#history"><i class="fi fi-rr-time-past" aria-hidden="true"></i>Histórico</a>
-      <a class="nav" href="#administracao"><i class="fi fi-rr-chart-line-up" aria-hidden="true"></i>Administração</a>
+      <a class="nav" href="#orcamentos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l5 5v15H5zM14 2v6h6M8 12h9M8 16h6"/></svg>Meus orçamentos</a>
+      <span class="nav-section">Produção</span>
+      <a class="nav" href="#catalogo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/></svg>Catálogo</a>
+      <a class="nav" href="#filamentos"><i class="fi fi-rr-cube" aria-hidden="true"></i>Filamentos</a>
+      <a class="nav" href="#estoque"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v11h16V9M9 13h6"/></svg>Estoque</a>
       <a class="nav" href="#pedidos"><i class="fi fi-rr-label" aria-hidden="true"></i>Pedidos</a>
-      <a class="nav" href="#guia"><i class="fi fi-rr-book-alt" aria-hidden="true"></i>Guia</a>
+      <span class="nav-section">Gestão</span>
+      <a class="nav" href="#custos"><span class="nav-currency" aria-hidden="true">$</span>Custos</a>
+      <a class="nav" href="#administracao"><i class="fi fi-rr-chart-line-up" aria-hidden="true"></i>Administração</a>
     </nav>
     <div class="account-tools">
       <a id="login-link" class="button secondary page-link" href="#entrar">Entrar</a>
@@ -26,71 +32,66 @@
 </header>
 <main><div class="content">
 <section id="inicio" data-page-title="Início">
-  <div class="home-hero">
-    <div class="home-intro">
-      <h1>Precifique suas impressões 3D</h1>
-      <p>Estime o custo de produção, confira sua margem e salve o orçamento para consultar depois.</p>
-      <a class="button primary page-link" href="#calc">Abrir calculadora <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-    </div>
-    <figure class="home-print card" aria-labelledby="home-print-caption">
-      <div class="print-scene" aria-hidden="true">
-        <div class="print-frame"></div>
-        <div class="print-bed"></div>
-        <div class="print-model">
-          <div class="print-model-head"></div>
-          <div class="print-model-body"></div>
-          <div class="print-model-arm print-model-arm-left"></div>
-          <div class="print-model-arm print-model-arm-right"></div>
-          <div class="print-model-leg print-model-leg-left"></div>
-          <div class="print-model-leg print-model-leg-right"></div>
-        </div>
-        <div class="print-carriage"><div class="print-head"></div></div>
+  <div class="studio-hero">
+    <div>
+      <div class="studio-kicker">Kroma Creative Lab</div>
+      <h1>Impressão 3D.<br><span>Quanto cobrar<br>por peça?</span></h1>
+      <p>Use o peso e o tempo do fatiador para calcular seus custos, definir a margem de lucro e chegar ao preço de venda.</p>
+      <div class="studio-links">
+        <a href="#calc">Abrir calculadora <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
       </div>
-      <figcaption id="home-print-caption">Na impressão 3D, o bico deposita a primeira camada de filamento na mesa. Depois, sobe aos poucos e deposita cada camada sobre a anterior até completar a peça.</figcaption>
-    </figure>
+    </div>
+    <img src="studio.svg" width="600" height="310" alt="Três impressoras 3D produzindo um vaso, um robô e uma luminária.">
   </div>
-  <section class="home-directory" aria-labelledby="home-tools-title">
-    <h2 id="home-tools-title">Ferramentas</h2>
-    <div class="home-tools">
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-calculator"></i></span>Calculadora</h3>
-        <p>Use o peso e o tempo do fatiador para calcular o custo de uma peça ou lote. Some insumos e taxas para conferir o preço de venda e o lucro estimado.</p>
-        <a class="button page-link" href="#calc">Abrir calculadora <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-label"></i></span>Pedidos</h3>
-        <p>Cadastre seus pedidos e acompanhe a produção, a entrega e o pagamento.</p>
-        <a class="button page-link" href="#pedidos">Ver pedidos <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-time-past"></i></span>Histórico</h3>
-        <p>Encontre orçamentos por produto ou canal de venda. Abra um cálculo para revisar os valores ou duplique para cotar um novo lote.</p>
-        <a class="button page-link" href="#history">Ver histórico <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-cube"></i></span>Filamentos</h3>
-        <p>Veja o material, a cor e o peso restante de cada rolo. Separe os rolos em uso dos guardados na caixa.</p>
-        <a class="button page-link" href="#filamentos">Ver estoque de filamentos <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true">$</span>Custos adicionais</h3>
-        <p>Descubra quanto custa cada corrente, tag NFC ou embalagem a partir do valor pago pelo pacote. Reaproveite esse custo na calculadora.</p>
-        <a class="button page-link" href="#custos">Gerenciar custos <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-chart-line-up"></i></span>Administração</h3>
-        <p>Registre vendas e despesas. Acompanhe o faturamento, o lucro do mês e quanto falta para atingir sua meta.</p>
-        <a class="button page-link" href="#administracao">Abrir administração <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="home-tool">
-        <h3><span class="icon" aria-hidden="true"><i class="fi fi-rr-book-alt"></i></span>Guia de precificação</h3>
-        <p>Saiba quais dados tirar do fatiador, como contar o material dos suportes e quando lançar um custo por peça ou por pedido.</p>
-        <a class="button page-link" href="#guia">Ler guia de precificação <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a>
-      </section>
+  <section class="studio-section studio-steps">
+    <div class="studio-kicker">01 / Como funciona</div>
+    <h2>Do orçamento à entrega, <span>em três passos.</span></h2>
+    <div class="studio-grid">
+      <a href="#calc"><b>1</b><h3>Calcule o preço</h3><p>Some material, tempo de máquina e taxas para descobrir o custo e o lucro por peça.</p></a>
+      <a href="#catalogo"><b>2</b><h3>Monte seu catálogo</h3><p>Cadastre fotos, medidas e preços. Organize as peças por categoria.</p></a>
+      <a href="#pedidos"><b>3</b><h3>Acompanhe os pedidos</h3><p>Registre o pedido e atualize a produção, o pagamento e a entrega.</p></a>
+    </div>
+  </section>
+  <section class="studio-section studio-tools">
+    <div class="studio-kicker">02 / Ferramentas</div>
+    <h2>Seu estoque e suas vendas <span>em um só lugar.</span></h2>
+    <div class="studio-grid">
+      <a href="#filamentos"><i class="fi fi-rr-cube" aria-hidden="true"></i><h3>Filamentos</h3><p>Confira o peso restante dos rolos em uso e dos guardados na caixa.</p></a>
+      <a href="#custos"><i aria-hidden="true">R$</i><h3>Custos adicionais</h3><p>Calcule o valor unitário de embalagens e acessórios para usar nos orçamentos.</p></a>
+      <a href="#history"><i class="fi fi-rr-time-past" aria-hidden="true"></i><h3>Histórico</h3><p>Encontre um orçamento salvo, revise os valores ou duplique o cálculo.</p></a>
+      <a href="#administracao"><i class="fi fi-rr-chart-line-up" aria-hidden="true"></i><h3>Administração</h3><p>Registre vendas e despesas e acompanhe o saldo e a meta do mês.</p></a>
     </div>
   </section>
 </section>
-<section id="calc" data-page-title="Calculadora" hidden><div class="heading"><div><div class="eyebrow"><span></span> PRECIFICAÇÃO INTELIGENTE</div><h1>Quanto vale sua criação<span>?</span></h1><p>Calcule seus custos e encontre o preço certo para cada impressão.</p></div><button class="button secondary" id="example"><i class="fi fi-rr-magic-wand" aria-hidden="true"></i> Preencher exemplo</button></div><div class="layout"><div class="form-column"><div class="section-title"><div><span class="step">01</span><h2>Detalhes da impressão</h2><p>Comece com as informações da sua peça.</p></div></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-label"></i></span><div><h3>Identificação</h3><p>Para encontrar este cálculo depois.</p></div></div><div class="fields"><label>Nome do produto <input id="name" type="text" placeholder="Ex.: Suporte para celular"></label><label>Quantidade de peças <input id="quantity" type="number" min="1" max="1000000" step="1" value="1"></label></div></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-cube"></i></span><div><h3>Material e impressão</h3><p>Os custos principais da sua produção.</p></div></div><div class="fields"><label>Peso da peça por unidade <div class="input-wrap"><input id="weight" type="number" min="0" step="any" placeholder="0"><span>g</span></div><small>Inclua suportes e resíduos</small></label><label>Preço do filamento / kg <div class="input-wrap"><span>R$</span><input id="filament" type="number" min="0" step="any" placeholder="0,00"></div></label><div class="time-field"><span>Tempo de impressão por unidade</span><div class="time-inputs"><label>Dias<input id="days" type="number" min="0" step="1" placeholder="0"></label><label>Horas<input id="hours" type="number" min="0" step="1" placeholder="0"></label><label>Minutos<input id="minutes" type="number" min="0" step="1" placeholder="0"></label></div><small>1 dia equivale a 24 horas</small></div><label>Custo da impressora por hora <div class="input-wrap"><span>R$</span><input id="machine" type="number" min="0" step="any" placeholder="0,00"></div><small>Energia, manutenção e depreciação</small></label></div></div><div class="card additional-costs"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-add"></i></span><div><h3>Custos adicionais</h3><p>Escolha como cobrar cada custo.</p></div></div><div class="fields labor-cost"><label>Mão de obra <div class="input-wrap"><span>R$</span><input id="labor" type="number" min="0" step="any" placeholder="0,00"></div></label><label>Cobrança<span class="cost-select"><select id="labor-scope" class="cost-scope" aria-label="Cobrança da mão de obra"><option value="unit">Por peça</option><option value="order">Por pedido</option></select><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></span></label></div><div id="extra-items" class="extra-items"></div><button type="button" class="button secondary add-extra" id="add-extra"><i class="fi fi-rr-plus" aria-hidden="true"></i> Adicionar custo</button>
+<section id="calc" data-page-title="Calculadora" hidden><div class="heading"><div><div class="eyebrow"><span></span> PRECIFICAÇÃO INTELIGENTE</div><h1>Quanto vale sua criação<span>?</span></h1><p>Calcule seus custos e encontre o preço certo para cada impressão.</p></div><div class="quote-shortcuts"><a class="quote-link" href="#orcamentos"><i class="fi fi-rr-time-past" aria-hidden="true"></i><span>Ver meus orçamentos<small>Busca, pastas e PDF</small></span><b id="quote-count">0</b><i class="fi fi-rr-arrow-right" aria-hidden="true"></i></a><button class="button secondary" id="example"><i class="fi fi-rr-magic-wand" aria-hidden="true"></i> Preencher exemplo</button></div></div><details class="cost-settings" id="cost-settings">
+  <summary><span class="settings-gear"><span aria-hidden="true">⚙</span><span id="settings-check" role="img" aria-label="Configuração salva" hidden>✓</span></span><span>Configurar meus custos<small id="settings-summary">Impressora, energia e materiais</small></span><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></summary>
+  <form id="cost-profile" class="card">
+    <div class="orders-heading"><h2>Seus custos</h2><button type="button" id="settings-close" class="button secondary">Fechar</button></div>
+    <div class="settings-grid">
+      <div class="city-field">
+        <label for="cost-city">Sua cidade</label>
+        <input id="cost-city" autocomplete="off" placeholder="Ex.: Praia Grande" role="combobox" aria-expanded="false" aria-controls="city-results" aria-autocomplete="list">
+        <div id="city-results" role="listbox" hidden></div>
+        <small id="city-info">Selecione a cidade para estimar a tarifa.</small>
+      </div>
+      <label>Referência de energia<select id="energy-provider" class="filament-select" disabled><option>Selecione a cidade</option></select><small>Tarifa residencial B1, sem impostos ou bandeiras.</small></label>
+      <label>Tarifa de energia<div class="input-wrap"><input id="energy-rate" type="number" min="0" step="any" placeholder="0,00"><span>R$/kWh</span></div><small>Pode digitar o valor exato da sua conta por cima.</small></label>
+      <label>Hora de máquina<div class="input-wrap"><input id="machine" type="number" min="0" step="any" placeholder="0,00"><span>R$/h</span></div><small>Manutenção e depreciação, sem energia.</small></label>
+      <label>Impressora<select id="printer-model" class="filament-select"><option value="">Outra / personalizada</option></select></label>
+      <label>Potência média<div class="input-wrap"><input id="printer-watts" type="number" min="0" step="any" placeholder="0"><span>W</span></div><small>Estimativa durante a impressão. Ajuste se necessário.</small></label>
+      <div class="energy-estimate"><span>Energia por hora</span><strong id="energy-hour"></strong></div>
+    </div>
+    <div class="settings-materials">
+      <h3>Seus materiais (R$/kg)</h3>
+      <small>Digite o tipo de filamento e o preço de um quilo. Exemplo: PLA a R$ 120,00/kg.</small>
+      <div id="material-rows"></div>
+      <button type="button" id="material-add" class="button secondary">+ Adicionar material</button>
+      <label>Material padrão<select id="default-material" class="filament-select"></select></label>
+    </div>
+    <div class="orders-actions"><button class="button primary" type="submit">Salvar configuração</button><small id="settings-status" role="status">As preferências ficam neste navegador.</small></div>
+    <small>Fonte: ANEEL · 21/12/2026. A estimativa usa a média simples das distribuidoras listadas para a UF. Confira a tarifa na sua conta.</small>
+  </form>
+</details><div class="layout"><div class="form-column"><div class="section-title"><div><span class="step">01</span><h2>Detalhes da impressão</h2><p>Comece com as informações da sua peça.</p></div></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-label"></i></span><div><h3>Identificação</h3><p>Para encontrar este cálculo depois.</p></div></div><div class="fields"><label>Nome do produto <input id="name" type="text" placeholder="Ex.: Suporte para celular"></label><label>Quantidade de peças <input id="quantity" type="number" min="1" max="1000000" step="1" value="1"></label></div></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-cube"></i></span><div><h3>Material e impressão</h3><p>Os custos principais da sua produção.</p></div></div><div class="fields"><label>Peso da peça por unidade <div class="input-wrap"><input id="weight" type="number" min="0" step="any" placeholder="0"><span>g</span></div><small>Inclua suportes e resíduos</small></label><label>Preço do filamento / kg <div class="input-wrap"><span>R$</span><input id="filament" type="number" min="0" step="any" placeholder="0,00"></div></label><div class="time-field"><span>Tempo de impressão por unidade</span><div class="time-inputs"><label>Dias<input id="days" type="number" min="0" step="1" placeholder="0"></label><label>Horas<input id="hours" type="number" min="0" step="1" placeholder="0"></label><label>Minutos<input id="minutes" type="number" min="0" step="1" placeholder="0"></label></div><small>1 dia equivale a 24 horas</small></div><label>Material usado<select class="filament-select" id="material-used"><option value="">Preço manual</option></select></label></div></div><div class="card additional-costs"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-add"></i></span><div><h3>Custos adicionais</h3><p>Escolha como cobrar cada custo.</p></div></div><div class="fields labor-cost"><label>Mão de obra <div class="input-wrap"><span>R$</span><input id="labor" type="number" min="0" step="any" placeholder="0,00"></div></label><label>Cobrança<span class="cost-select"><select id="labor-scope" class="cost-scope" aria-label="Cobrança da mão de obra"><option value="unit">Por peça</option><option value="order">Por pedido</option></select><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></span></label></div><div id="extra-items" class="extra-items"></div><button type="button" class="button secondary add-extra" id="add-extra"><i class="fi fi-rr-plus" aria-hidden="true"></i> Adicionar custo</button>
 <form id="catalog-picker" class="catalog-picker">
   <div class="fields">
     <label>Custo cadastrado <select id="catalog-select" class="filament-select" required><option value="">Selecione um insumo</option></select></label>
@@ -116,42 +117,65 @@
   <p class="price-note" id="price-note">Informe o peso e o preço do filamento para ver a sugestão.</p>
   <button type="button" class="button secondary" id="reset-price" hidden>Usar preço sugerido</button>
 </div>
-<div class="piece-total"><span id="piece-total-label">Total</span><strong id="piece-total-value">–</strong></div><div class="divider"></div><h3 class="result-detail-title">Custos e lucro do pedido</h3><div class="result-lines"><div><span>Filamento</span><b id="r-filament">R$ 0,00</b></div><div><span>Tempo total de impressão</span><b id="r-time">0 h 00 min</b></div><div><span>Impressora</span><b id="r-machine">R$ 0,00</b></div><div><span>Custos adicionais</span><b id="r-extra">R$ 0,00</b></div><div id="extra-breakdown" class="extra-breakdown" aria-label="Detalhamento dos custos adicionais"></div><div><span>Reserva para falhas</span><b id="r-failure">R$ 0,00</b></div><div class="total"><span>Custo total do pedido</span><b id="r-cost">R$ 0,00</b></div><div><span>Taxas de venda</span><b id="r-fees">R$ 0,00</b></div><div class="profit"><span>Lucro estimado</span><b id="r-profit">R$ 0,00</b></div></div><div id="error" class="error" role="alert"></div><button class="button primary" id="save">Salvar cálculo</button><p class="save-note" id="save-note">Entre para salvar o histórico na sua conta.</p></div><div class="tip"><span class="tip-icon" aria-hidden="true"><i class="fi fi-rr-bulb"></i></span><p><b>Uma dica para você</b><br>Revise suas taxas e custos periodicamente para manter seus preços atualizados.</p></div></div></div></section><section id="history" data-page-title="Histórico" hidden><div class="heading"><div><div class="eyebrow"><span></span> SEUS REGISTROS</div><h1>Histórico de cálculos<span>.</span></h1><p id="history-description">Consulte e reutilize suas precificações.</p></div><button class="button secondary" id="new"><i class="fi fi-rr-plus" aria-hidden="true"></i> Novo cálculo</button></div><div class="history-card card"><div class="history-head"><h2>Seus cálculos</h2><span id="count"></span></div><div class="history-filters"><label>Buscar produto<input id="history-search" type="search" placeholder="Nome do produto"></label><label>Canal<select id="history-market"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>Venda direta</option></select></label></div><div class="history-transfer">
+<div class="piece-total"><span id="piece-total-label">Total</span><strong id="piece-total-value">–</strong></div><div class="divider"></div><h3 class="result-detail-title">Custos e lucro do pedido</h3><div class="result-lines"><div><span>Filamento</span><b id="r-filament">R$ 0,00</b></div><div><span>Tempo total de impressão</span><b id="r-time">0 h 00 min</b></div><div><span>Energia</span><b id="r-energy">R$ 0,00</b></div><div><span>Hora de máquina</span><b id="r-machine">R$ 0,00</b></div><div><span>Custos adicionais</span><b id="r-extra">R$ 0,00</b></div><div id="extra-breakdown" class="extra-breakdown" aria-label="Detalhamento dos custos adicionais"></div><div><span>Reserva para falhas</span><b id="r-failure">R$ 0,00</b></div><div class="total"><span>Custo total do pedido</span><b id="r-cost">R$ 0,00</b></div><div><span>Taxas de venda</span><b id="r-fees">R$ 0,00</b></div><div class="profit"><span>Lucro estimado</span><b id="r-profit">R$ 0,00</b></div></div><div id="error" class="error" role="alert"></div><button class="button primary" id="save">Salvar orçamento</button><p class="save-note" id="save-note">Entre para salvar o histórico na sua conta.</p></div><div class="tip"><span class="tip-icon" aria-hidden="true"><i class="fi fi-rr-bulb"></i></span><p><b>Uma dica para você</b><br>Revise suas taxas e custos periodicamente para manter seus preços atualizados.</p></div></div></div></section><section id="history" data-page-title="Histórico" hidden>
+  <div class="heading">
+    <div><div class="eyebrow"><span></span> SEUS REGISTROS</div><h1>Histórico de cálculos<span>.</span></h1><p id="history-description"></p></div>
+    <button class="button secondary" id="new"><i class="fi fi-rr-plus" aria-hidden="true"></i> Novo cálculo</button>
+  </div>
+  <div class="history-card card">
+    <div class="history-head"><h2>Seus cálculos</h2><span id="count"></span></div>
+    <div class="history-filters">
+      <label>Buscar produto<input id="history-search" type="search" placeholder="Nome do produto"></label>
+      <label>Canal<select id="history-market"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>Venda direta</option></select></label>
+    </div><div class="history-transfer">
   <button id="export-local" class="button secondary" hidden>Exportar histórico local</button>
   <button id="export-account" class="button secondary" hidden>Exportar histórico da conta</button>
   <button id="import-local" class="button secondary" hidden>Importar do navegador</button>
   <label id="import-file-label" hidden>Importar arquivo de histórico<input id="import-file" type="file" accept=".json,application/json"></label>
-  <p id="history-status" role="status"></p>
 </div>
-<div id="history-list"></div></div></section><section id="guia" data-page-title="Guia" hidden>
+<p id="history-status" role="status"></p><div id="history-list"></div></div></section><section id="orcamentos" data-page-title="Meus orçamentos" hidden>
   <div class="heading">
-    <div>
-      <h1>Guia de precificação<span>.</span></h1>
-      <p>Prepare os dados e entenda o resultado da calculadora.</p>
+    <div><div class="eyebrow"><span></span> ORÇAMENTOS</div><h1>Meus orçamentos<span>.</span></h1><p>Organize por cliente e pasta, consulte os valores e gere o PDF.</p></div>
+    <a class="button secondary page-link" href="#calc">← Voltar à calculadora</a>
+  </div>
+  <div class="quote-library">
+    <div class="card quote-sidebar">
+      <h2>Pastas</h2>
+      <div id="quote-folders"></div>
+      <button class="button secondary" id="create-folder">+ Nova pasta</button>
     </div>
-    <a class="button secondary page-link" href="#calc">Ir para a calculadora</a>
-  </div>
-  <div class="page-grid">
-    <article class="card guide-card">
-      <h2>Reúna os dados da peça</h2>
-      <p>Use o peso e o tempo estimados pelo fatiador. Inclua suportes e resíduos no peso e considere energia, manutenção e depreciação no custo por hora da impressora.</p>
-    </article>
-    <article class="card guide-card">
-      <h2>Some os outros custos</h2>
-      <p>Informe a mão de obra, a embalagem e outros custos de produção. A reserva para falhas é calculada sobre esses custos, o filamento e o uso da impressora.</p>
-    </article>
-    <article class="card guide-card">
-      <h2>Configure a venda</h2>
-      <p>Selecione o canal e informe as taxas aplicáveis. A calculadora usa as taxas e a margem desejada para estimar o preço por unidade e o lucro.</p>
-    </article>
-  </div>
-</section><section id="administracao" class="admin-page" data-page-title="Administração" hidden>
+    <div class="quote-main">
+      <div class="quote-search">
+        <input id="quote-search" type="search" aria-label="Pesquisar orçamentos" placeholder="Buscar por cliente, peça ou número">
+        <select id="quote-market" class="filament-select" aria-label="Canal de venda"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>Venda direta</option></select>
+        <button class="button primary" id="new-quote">+ Novo orçamento</button>
+      </div>
+      <div class="history-head"><h2 id="quote-heading">Todos os orçamentos</h2><span id="quote-results"></span></div>
+      <p id="quote-status" role="status"></p>
+      <div id="quote-list"></div>
+      </div></div></section><section id="administracao" class="admin-page" data-page-title="Administração" hidden>
   <div class="heading admin-heading">
     <div>
       <h1>Administração</h1>
       <p>Acompanhe as vendas, as despesas e as metas do seu negócio.</p>
     </div>
-    <label class="admin-period">Mês de referência <input id="admin-month" type="month" min="1900-01" max="9998-12" required></label>
+    <div class="admin-period">
+      <span id="period-label">Mês de referência</span>
+      <input id="admin-month" type="hidden">
+      <button type="button" id="period-toggle" aria-labelledby="period-label period-value" aria-controls="period-panel" aria-expanded="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+        <span id="period-value"></span><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+      </button>
+      <div id="period-panel" hidden>
+        <div class="period-year">
+          <button type="button" id="period-prev" aria-label="Ano anterior"><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></button>
+          <strong id="period-year" aria-live="polite"></strong>
+          <button type="button" id="period-next" aria-label="Próximo ano"><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></button>
+        </div>
+        <div id="period-months"></div>
+        <button type="button" id="period-today">Mês atual</button>
+      </div>
+    </div>
   </div>
   <div class="admin-metrics">
     <article class="card admin-metric"><h2>Faturamento</h2><strong id="admin-revenue">—</strong><p>Receita das vendas</p></article>
@@ -259,26 +283,34 @@
     </div>
     <div class="filament-inventory">
       <h2>Filamentos cadastrados</h2>
+      <div class="filament-filters">
+        <input id="filament-search" type="search" placeholder="Pesquisar por nome" aria-label="Pesquisar filamentos por nome">
+        <select id="filament-filter" class="filament-select" aria-label="Filtrar por material">
+          <option value="">Todos os materiais</option>
+          <option>PLA</option>
+          <option>PETG</option>
+        </select>
+      </div>
       <p id="filament-status" class="filament-status" role="status"></p>
       <div id="filament-list" class="filament-groups">
-        <section class="filament-group" aria-labelledby="filament-in-use-heading">
-          <div class="filament-group-header">
+        <details class="filament-group" open>
+          <summary class="filament-group-header">
             <i class="fi fi-rr-bulb" aria-hidden="true"></i>
             <h3 id="filament-in-use-heading">Em uso</h3>
             <span id="filament-in-use-count" class="filament-group-count">0 rolos</span>
-          </div>
+          </summary>
           <div id="filament-in-use-list" class="filament-list"></div>
           <p class="filament-group-empty">Nenhum rolo em uso.</p>
-        </section>
-        <section class="filament-group filament-group-stored" aria-labelledby="filament-stored-heading">
-          <div class="filament-group-header">
+        </details>
+        <details class="filament-group filament-group-stored" open>
+          <summary class="filament-group-header">
             <i class="fi fi-rr-cube" aria-hidden="true"></i>
             <h3 id="filament-stored-heading">Guardados na caixa</h3>
             <span id="filament-stored-count" class="filament-group-count">0 rolos</span>
-          </div>
+          </summary>
           <div id="filament-stored-list" class="filament-list"></div>
           <p class="filament-group-empty">Nenhum rolo guardado na caixa.</p>
-        </section>
+        </details>
       </div>
     </div>
   </div>
@@ -306,6 +338,108 @@
       <h2>Custos cadastrados</h2>
       <p id="catalog-status" class="filament-status" role="status"></p>
       <div id="catalog-list" class="filament-list"></div>
+    </div>
+  </div>
+</section>
+<section id="estoque" data-page-title="Estoque" hidden>
+  <div class="heading"><div><h1>Estoque<span>.</span></h1><p>Controle acessórios, embalagens e outros materiais usados nas vendas.</p></div></div>
+  <div class="orders-layout">
+    <form id="supply-form" class="card orders-form">
+      <h2>Novo item</h2>
+      <div class="product-photo">
+      <label class="photo-picker">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="supply-formats">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span><strong id="supply-photo-action">Adicionar foto</strong><small id="supply-formats">JPG, PNG ou WebP</small></span>
+      </label>
+      <img id="supply-preview" alt="Foto do item" hidden>
+      </div>
+      
+      <label>Nome do item<input name="item" maxlength="120" required pattern=".*\S.*" placeholder="Ex.: Corrente de chaveiro"></label>
+      <label>Descrição<textarea name="description" rows="3" maxlength="1000" placeholder="Tamanho, cor ou outras informações"></textarea></label>
+      <label>Quantidade em estoque<input name="quantity" type="number" min="0" max="100000000" step="1" required placeholder="0"></label>
+      <p class="error" role="alert"></p>
+      <div class="orders-actions"><button class="button primary">Cadastrar item</button><button class="button secondary" type="reset" hidden>Cancelar</button></div>
+    </form>
+    <div class="orders-panel">
+      <div class="orders-heading">
+        <h2 id="supply-title">Itens em estoque</h2>
+        <div class="orders-actions">
+          <button type="button" id="supply-archives" class="button secondary" aria-controls="supply-list">Arquivados (0)</button>
+          <button type="button" id="supply-refresh" class="button secondary" title="Recarregar os itens e saldos salvos">Atualizar</button>
+        </div>
+      </div>
+      <div class="filament-filters">
+        <input id="supply-search" type="search" aria-label="Pesquisar item por nome" placeholder="Pesquisar por nome">
+        <select id="supply-filter" aria-label="Filtrar por saldo" class="filament-select">
+          <option value="">Todos os ativos</option><option value="available">Disponíveis</option><option value="low">Estoque baixo (1 a 5)</option><option value="empty">Esgotados</option><option value="archived">Arquivados</option>
+        </select>
+      </div>
+      <p id="supply-status" class="orders-status" role="status"></p>
+      <div id="supply-list"></div>
+    </div>
+  </div>
+</section>
+<section id="catalogo" data-page-title="Catálogo" hidden>
+  <div class="heading"><div><h1>Catálogo<span>.</span></h1><p>Cadastre suas peças e consulte medidas, tempo de impressão e preço.</p></div></div>
+  <div class="orders-layout">
+    <form class="card orders-form" id="product-form">
+      <h2>Novo produto</h2>
+      <div class="product-photo">
+      <label class="photo-picker">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-formats">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span><strong id="photo-action">Adicionar foto</strong><small id="photo-formats">JPG, PNG ou WebP</small></span>
+      </label>
+      <img id="product-preview" alt="Prévia da foto" hidden>
+      </div>
+      <label>Nome do produto<input name="product" required maxlength="120" pattern=".*\S.*"></label>
+      <label>Código do produto<input name="code" required maxlength="80" pattern=".*\S.*" placeholder="Ex.: KR-001"></label>
+      <label>Categoria<select name="category"><option value="">Sem categoria</option></select></label>
+      <div class="fields">
+        <label>Altura (cm)<input type="number" name="height" required min="0.001" step="0.001"></label>
+        <label>Largura (cm)<input type="number" name="width" required min="0.001" step="0.001"></label>
+        <label>Profundidade (cm)<input type="number" name="depth" required min="0.001" step="0.001"></label>
+        <label>Peso (g)<input type="number" name="weight" required min="0.001" step="0.001"></label>
+        <div class="time-field"><span>Tempo de impressão por unidade</span>
+          <div class="time-inputs">
+            <label>Dias<input name="days" type="number" min="0" step="1" placeholder="0"></label>
+            <label>Horas<input name="hours" type="number" min="0" step="1" placeholder="0"></label>
+            <label>Minutos<input name="minutes" type="number" min="0" step="1" placeholder="0"></label>
+          </div>
+          <small>1 dia equivale a 24 horas</small>
+        </div>
+      </div>
+      <label>Valor (R$)<input type="number" name="price" required min="0" step="0.01"></label>
+      <label>Observações<textarea name="notes" rows="3" maxlength="2000" placeholder="Cores, materiais ou detalhes da peça"></textarea></label>
+      <p class="error" role="alert"></p>
+      <div class="orders-actions"><button class="button primary">Adicionar produto</button><button type="reset" class="button secondary" hidden>Cancelar</button></div>
+    </form>
+    <div class="orders-panel">
+      <div class="orders-heading">
+        <h2>Seus produtos</h2>
+        <button type="button" class="button secondary" id="category-toggle" aria-expanded="false" aria-controls="category-editor">+ Nova categoria</button>
+      </div>
+      <form id="category-editor" hidden>
+        <div class="category-row">
+          <input name="newCategory" aria-label="Nome da categoria" placeholder="Ex.: Religioso" maxlength="60" required pattern=".*\S.*">
+          <button type="submit" class="button secondary" id="category-create">Criar</button>
+        </div>
+        <p class="error" role="alert"></p>
+      </form>
+      <div class="category-row">
+        <select id="category-filter" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select>
+        <button type="button" id="category-delete" class="button secondary" disabled title="Selecione uma categoria para excluir"><i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir categoria</button>
+      </div>
+      <input id="product-search" type="search" aria-label="Buscar por nome ou código" placeholder="Buscar por nome ou código">
+      <p id="product-status" class="orders-status" role="status"></p>
+      <div id="product-list"></div>
     </div>
   </div>
 </section>
@@ -387,7 +521,48 @@
     </div>
   </div>
 </section>
-<footer><span>Kroma Creative Lab</span></footer></div></main><dialog id="filament-edit-dialog" class="filament-dialog" aria-labelledby="filament-edit-heading">
+<footer class="site-footer">
+  <strong>Kroma Creative Lab</strong>
+  <address aria-label="Contatos da Kroma">
+    <a href="https://www.instagram.com/kroma.creativelab/" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram
+    </a>
+    <a href="https://www.tiktok.com/@kromacreativelab" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a5 5 0 0 0 5 5v3a8 8 0 0 1-5-1.7V15a6.5 6.5 0 1 1-7-6.5v3a3.5 3.5 0 1 0 4 3.5Z" fill="currentColor" stroke="none"/></svg>TikTok
+    </a>
+    <a href="https://wa.me/5511928308998" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp da Kroma, (11) 92830-8998">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.3-4.6a9.2 9.2 0 1 1 3.4 3.4Z"/><path fill="currentColor" stroke="none" d="M8.6 7c-.6 0-1.6 1-1.6 2.4 0 2.8 4.7 7.6 8 7.6 1 0 2.3-.9 2.3-2.2 0-.4-2.7-1.7-3-1.5l-1.1 1.2a8.8 8.8 0 0 1-3.7-3.6l1-1.2c.2-.3-.9-2.7-1.1-2.7Z"/></svg>WhatsApp
+    </a>
+    <a href="mailto:contato@kromacreativelab.com.br">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>contato@kromacreativelab.com.br
+    </a>
+  </address>
+</footer></div></main><dialog id="quote-dialog" class="filament-dialog" aria-labelledby="quote-title">
+  <form id="quote-form" class="filament-form">
+    <div class="orders-heading"><h2 id="quote-title">Salvar orçamento</h2><button class="filament-action" type="button" data-dismiss aria-label="Fechar">×</button></div>
+    <p>Os dados do cliente são opcionais e aparecem no PDF.</p>
+    <label>Nome do cliente<input name="customer" maxlength="120" autocomplete="off" placeholder="Ex.: Maria Souza ou Padaria Pão Quente"></label>
+    <div class="fields">
+      <label>CPF ou CNPJ<input name="documentId" maxlength="20" placeholder="000.000.000-00"></label>
+      <label>WhatsApp<input type="tel" name="whatsapp" maxlength="25" placeholder="(11) 99999-9999"></label>
+    </div>
+    <label>E-mail<input name="email" type="email" maxlength="254" placeholder="cliente@exemplo.com"></label>
+    <label>Observações<textarea name="notes" rows="3" maxlength="500" placeholder="Ex.: Cores, prazo e condições de entrega"></textarea></label>
+    <div class="quote-folder-row"><label>Pasta<select name="folder" class="filament-select"></select></label><button type="button" id="quote-new-folder" class="button secondary">+ Nova pasta</button></div>
+    <p class="error" id="quote-error" role="alert"></p>
+    <div class="filament-dialog-actions"><button type="button" class="button secondary" data-dismiss>Cancelar</button><button class="button primary" id="quote-submit">Salvar orçamento</button></div>
+  </form>
+</dialog>
+<dialog id="folder-dialog" class="filament-dialog" aria-labelledby="folder-title">
+  <form class="filament-form" id="folder-form">
+    <h2 id="folder-title">Nova pasta</h2>
+    <label>Nome da pasta<input name="folderName" required maxlength="70" autofocus placeholder="Ex.: Encomendas de Natal"></label>
+    <p id="folder-error" class="error" role="alert"></p>
+    <div class="filament-dialog-actions"><button type="button" class="button secondary" data-dismiss>Cancelar</button><button class="button primary">Criar pasta</button></div>
+  </form>
+</dialog>
+<div id="quote-print" hidden></div>
+<dialog id="filament-edit-dialog" class="filament-dialog" aria-labelledby="filament-edit-heading">
   <form id="filament-edit-form" class="filament-form">
     <div>
       <h2 id="filament-edit-heading">Editar filamento</h2>
@@ -446,6 +621,11 @@
       </label>
       <small id="admin-history-cost-status" role="status"></small>
     </div>
+    <div id="sale-materials">
+      <label>Materiais do estoque<select id="supply-picker" class="filament-select"><option value="">Adicionar item à venda</option></select></label>
+      <small id="usage-hint" role="status"></small>
+      <div id="usage-list"></div>
+    </div>
     <p id="admin-entry-error" class="error" role="alert"></p>
     <div class="filament-dialog-actions">
       <button type="button" class="button secondary" id="admin-entry-cancel">Cancelar</button>
@@ -453,15 +633,5 @@
     </div>
   </form>
 </dialog>
-<script src="supabase-client.js"></script><script src="admin.js"></script><script src="orders.js"></script><script src="app.js"></script></body></html>
-
-
-
-
-
-
-
-
-
-
+<script src="supabase-client.js"></script><script src="inventory.js"></script><script src="admin.js"></script><script src="orders.js"></script><script src="products.js"></script><script src="energy-data.js"></script><script src="cost-profile.js"></script><script src="quotes.js"></script><script src="app.js"></script><script src="menus.js"></script></body></html>
 

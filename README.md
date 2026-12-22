@@ -1,4 +1,4 @@
-# Kroma — Calculadora de impressão 3D
+﻿# Kroma — Calculadora de impressão 3D
 
 ## Executar localmente
 
@@ -24,6 +24,20 @@ Na tela **Filamentos**, cadastre cada rolo com nome, material (PLA ou PETG), cor
 
 Em **Administração**, selecione o mês e cadastre suas vendas e despesas. Cada venda registra quantidade, preço e custo por peça. O painel calcula o faturamento, o custo das peças, as despesas, o saldo e a margem, e compara o faturamento com a meta do mês. Sem login, os lançamentos ficam neste navegador.
 
+## Orçamentos e pastas
+
+Em **Salvar orçamento**, os dados do cliente e a pasta são opcionais. Acesse **Ver meus orçamentos** na calculadora ou **Meus orçamentos** no menu. A aba **Histórico** mostra os mesmos cálculos em lista. Editar ou excluir um registro afeta as duas telas. Use **Abrir** e depois **Atualizar orçamento** para alterar os dados ou mover a peça de pasta. O botão **PDF** abre a impressão do navegador. Escolha **Salvar como PDF** como destino. Os dados do cliente e as observações aparecem no documento e na exportação do histórico.
+
+Para guardar pastas vazias na conta Supabase, execute a migração `supabase/migrations/20261221000600_kroma_quote_folders.sql` no SQL Editor. Os orçamentos antigos ficam em **Sem pasta**. Sem login, os dados ficam no navegador atual.
+
+## Configuração da calculadora
+
+Abra **Configurar meus custos**, escolha a cidade e a impressora, informe o custo de manutenção e depreciação por hora e adicione os materiais em R$/kg. Escolha o material padrão e clique em **Salvar configuração**. Com login, as preferências ficam na conta. Sem login, elas permanecem no navegador até a limpeza dos dados locais. No Supabase, execute a migração `supabase/migrations/20261221000500_kroma_cost_profiles.sql`. Para levar uma configuração local já existente para a conta, abra o painel e salve uma vez. A seleção de material e os valores efetivamente usados também acompanham os cálculos salvos no Histórico.
+
+O consumo estimado é a potência média em watts dividida por 1.000 e multiplicada pelas horas do lote. Esse consumo em kWh é multiplicado pela tarifa. A energia é somada antes da reserva de falhas. As potências são estimativas editáveis que variam com material, temperatura e máquina.
+
+A busca local usa [municípios do IBGE](https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado) e [tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) de 21/12/2026. O arquivo dist/energy-data.js contém as tarifas convencionais B1 residenciais, sem descontos, impostos e bandeiras, calculadas pela soma de TUSD e TE em R$/MWh dividida por 1.000. A cidade identifica a UF. A média simples das distribuidoras listadas para essa UF é uma referência, sem atualização em tempo real. Para maior precisão, escolha sua distribuidora ou informe o preço por kWh da conta.
+
 ## Disponibilizar em outros dispositivos
 
 Hospede o servidor atrás de HTTPS e configure `KROMA_SECURE_COOKIE=1`. Por padrão, o processo escuta em `127.0.0.1:3000`. Use `HOST` e `PORT` para ajustar a escuta à hospedagem e mantenha `KROMA_DB` apontando para um volume persistente e privado, com backup.
@@ -38,6 +52,10 @@ Hospede o servidor atrás de HTTPS e configure `KROMA_SECURE_COOKIE=1`. Por padr
 Para habilitar o estoque por conta, execute `supabase/migrations/20261204000100_kroma_filaments.sql` e depois `supabase/migrations/20261204000200_kroma_filaments_delete.sql` no SQL Editor. As políticas permitem consultar, cadastrar, atualizar o peso e excluir rolos da própria conta.
 
 Para guardar os lançamentos e metas da Administração na conta, execute também `supabase/migrations/20261204000300_kroma_administration.sql` no SQL Editor. Cada conta só acessa seus próprios registros.
+
+Depois da migração de Administração, execute `supabase/migrations/20261221000200_kroma_inventory.sql` no SQL Editor antes de publicar a atualização. Ela cria a tabela de estoque e associa os materiais às vendas existentes, que começam sem consumo registrado.
+
+Em **Estoque**, cadastre os materiais por unidade. O filtro de saldo baixo mostra de uma a cinco unidades. Em **Administração → Nova venda**, selecione cada material e informe o total consumido na venda inteira. Ao editar a venda, apenas a diferença é movimentada. Excluir a venda devolve os materiais ao estoque. O custo por peça continua sendo informado à parte. Sem login, as fotos, os saldos e os lançamentos ocupam o armazenamento local do navegador.
 
 Para salvar a situação dos rolos no estoque da conta, execute `supabase/migrations/20261204000400_kroma_filament_status.sql` no SQL Editor. Os rolos já cadastrados passam a aparecer como **Em uso** e podem ser editados na tela de Filamentos.
 
@@ -55,3 +73,5 @@ Para salvar pedidos na conta Supabase, execute `supabase/migrations/202612040007
 ## Adicionar uma tela
 
 Em `dist/index.html`, crie uma seção com `id` único, `data-page-title` e `hidden`. Inclua no menu um link com a classe `nav` e o `href` apontando para o ID da seção, como `#guia`. A navegação reconhece a nova tela automaticamente.
+
+

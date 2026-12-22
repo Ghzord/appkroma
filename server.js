@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const { createServer } = require('node:http');
 const { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } = require('node:crypto');
@@ -50,6 +50,19 @@ db?.exec(`
     PRIMARY KEY (user_id, id)
   );
   CREATE INDEX IF NOT EXISTS admin_records_by_owner ON admin_records (user_id, entry_date, id);
+  CREATE TABLE IF NOT EXISTS quote_folders (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, PRIMARY KEY(user_id, name)
+  );
+  CREATE TABLE IF NOT EXISTS cost_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS inventory (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL, photo TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK(quantity >= 0), revision INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, id)
+  );
   CREATE TABLE IF NOT EXISTS cost_catalog (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     id TEXT NOT NULL,
@@ -57,6 +70,10 @@ db?.exec(`
     quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 1000000),
     total_cents INTEGER NOT NULL CHECK (total_cents BETWEEN 1 AND 100000000),
     PRIMARY KEY (user_id, id)
+  );
+  CREATE TABLE IF NOT EXISTS products (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (user_id, id)
   );
   CREATE TABLE IF NOT EXISTS orders (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -68,6 +85,12 @@ db?.exec(`
 
 if (db) {
   db.exec('BEGIN IMMEDIATE');
+  if (!db.prepare('PRAGMA table_info(inventory)').all().some(column => column.name === 'archived')) {
+    db.exec('ALTER TABLE inventory ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!db.prepare('PRAGMA table_info(admin_records)').all().some(column => column.name === 'materials')) {
+    db.exec("ALTER TABLE admin_records ADD COLUMN materials TEXT NOT NULL DEFAULT '{}'");
+  }
   if (!db.prepare('PRAGMA table_info(filaments)').all().some(column => column.name === 'status')) {
     db.exec("ALTER TABLE filaments ADD COLUMN status TEXT NOT NULL DEFAULT 'in_use' CHECK (status IN ('in_use', 'stored'))");
   }
@@ -80,12 +103,19 @@ const attempts = new Map();
 const staticFiles = new Map(Object.entries({
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/energy-data.js': ['energy-data.js', 'text/javascript; charset=utf-8'],
+  '/cost-profile.js': ['cost-profile.js', 'text/javascript; charset=utf-8'],
+  '/quotes.js': ['quotes.js', 'text/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/admin.js': ['admin.js', 'text/javascript; charset=utf-8'],
+  '/inventory.js': ['inventory.js', 'text/javascript; charset=utf-8'],
+  '/products.js': ['products.js', 'text/javascript; charset=utf-8'],
+  '/menus.js': ['menus.js', 'text/javascript; charset=utf-8'],
   '/orders.js': ['orders.js', 'text/javascript; charset=utf-8'],
   '/supabase-client.js': ['supabase-client.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/kroma-icon.svg': ['kroma-icon.svg', 'image/svg+xml'],
+  '/studio.svg': ['studio.svg', 'image/svg+xml'],
   '/uicons-regular-rounded.css': ['uicons-regular-rounded.css', 'text/css; charset=utf-8'],
   '/uicons-regular-rounded.woff2': ['uicons-regular-rounded.woff2', 'font/woff2']
 }));
@@ -192,7 +222,7 @@ async function authenticate(req, res, register) {
   reply(res, register ? 201 : 200, { user: publicUser(user) });
 }
 
-const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor', 'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other'];
+const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor', 'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other', 'printer-watts', 'energy-rate', 'city', 'provider', 'printer', 'material', 'customer', 'documentId', 'whatsapp', 'email', 'notes', 'folder'];
 const markets = ['Venda direta', 'Shopee', 'Mercado Livre'];
 
 function calculation(body, id, date) {
@@ -307,13 +337,71 @@ function adminEntry(body, id) {
   return { id, kind, entry_date, name, amount_cents, unit_cost_cents, quantity };
 }
 
+async function inventoryApi(req, res, path, user) {
+  const root = path === '/api/inventory';
+  if (req.method === 'GET' && (root || path === '/api/inventory/options')) {
+    const columns = root ? 'id,name,description,photo,quantity,revision,archived' : 'id,name,quantity,archived';
+    return reply(res, 200, db.prepare('SELECT ' + columns + ' FROM inventory WHERE user_id = ?').all(user.id));
+  }
+  const checkId = /^\/api\/inventory\/([a-f0-9-]{36})\/linked$/.exec(path)?.[1];
+  if (checkId && req.method === 'GET') {
+    const linked = db.prepare(`SELECT 1 FROM admin_records a, json_each(a.materials) m
+      WHERE a.user_id=? AND a.kind='sale' AND m.key=? LIMIT 1`).get(user.id, checkId);
+    return reply(res, 200, { linked: Boolean(linked) });
+  }
+  const id = /^\/api\/inventory\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  if (id && req.method === 'PATCH') {
+    const { archived, revision } = await readBody(req);
+    if (typeof archived !== 'boolean' || !Number.isSafeInteger(revision)) throw new RequestError(400, 'Dados inválidos.');
+    const result = db.prepare('UPDATE inventory SET archived=?,revision=revision+1 WHERE user_id=? AND id=? AND revision=?')
+      .run(Number(archived), user.id, id, revision);
+    if (!result.changes) throw new RequestError(409, 'Item alterado. Atualize a lista e tente novamente.');
+    return reply(res, 200, {});
+  }
+  if (id && req.method === 'DELETE') {
+    const { revision } = await readBody(req);
+    if (!Number.isSafeInteger(revision)) throw new RequestError(400, 'Versão do item inválida.');
+    const result = db.prepare(`DELETE FROM inventory WHERE user_id=? AND id=? AND revision=?
+      AND NOT EXISTS (SELECT 1 FROM admin_records a, json_each(a.materials) m
+        WHERE a.user_id=inventory.user_id AND a.kind='sale' AND m.key=inventory.id)`).run(user.id, id, revision);
+    if (!result.changes) throw new RequestError(409, 'Item alterado ou vinculado a uma venda. Atualize a lista e tente novamente.');
+    return reply(res, 200, {});
+  }
+  if (!(root && req.method === 'POST') && !(id && req.method === 'PUT')) throw new RequestError(404, 'Item não encontrado.');
+  const { name, description, photo, quantity, revision } = await readBody(req);
+  if (typeof name !== 'string' || !name.trim() || name.length > 120 ||
+      typeof description !== 'string' || description.length > 1000 || typeof photo !== 'string' ||
+      photo.length > 1500000 || !Number.isInteger(quantity) || quantity < 0 || quantity > 100000000 ||
+      !Number.isSafeInteger(revision)) throw new RequestError(400, 'Confira os dados do item.');
+  if (root) {
+    db.prepare('INSERT INTO inventory (name,description,photo,quantity,user_id,id) VALUES (?,?,?,?,?,?)')
+      .run(name.trim(), description, photo, quantity, user.id, randomUUID());
+  } else {
+    const saved = db.prepare('UPDATE inventory SET name=?,description=?,photo=?,quantity=?,revision=revision+1 WHERE user_id=? AND id=? AND revision=?')
+      .run(name.trim(), description, photo, quantity, user.id, id, revision);
+    if (!saved.changes) throw new RequestError(409, 'Saldo alterado. Atualize a lista e reabra o item.');
+  }
+  return reply(res, 200, {});
+}
+
+function adjustInventory(owner, before, after) {
+  const adjust = db.prepare('UPDATE inventory SET quantity=quantity+?, revision=revision+1 WHERE user_id=? AND id=? AND quantity+? >= 0 AND (archived=0 OR ?>0)');
+  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const delta = (before[id] ?? 0) - (after[id] ?? 0);
+    if (delta && !adjust.run(delta, owner, id, delta, delta).changes) {
+      throw new RequestError(409, 'Saldo insuficiente ou item indisponível. Reabra a venda e confira o estoque.');
+    }
+  }
+}
+
 async function administrationApi(req, res, path, user) {
   const month = path.slice('/api/admin/'.length);
   if (req.method === 'GET' && path.startsWith('/api/admin/') && validAdminMonth(month)) {
     const records = db.prepare(`
-      SELECT ${adminColumns} FROM admin_records
+      SELECT ${adminColumns}, materials FROM admin_records
       WHERE user_id = ? AND entry_date BETWEEN ? AND ? ORDER BY entry_date DESC, id DESC
     `).all(user.id, month + '-01', month + '-31');
+    for (const row of records) row.materials = JSON.parse(row.materials);
     return reply(res, 200, { records });
   }
   if (path.startsWith('/api/admin/goal/') && req.method === 'PUT') {
@@ -328,26 +416,37 @@ async function administrationApi(req, res, path, user) {
     `).run(user.id, 'goal-' + period, period + '-01', amount_cents);
     return reply(res, 200, {});
   }
-  if (path === '/api/admin' && req.method === 'POST') {
-    const entry = adminEntry(await readBody(req), randomUUID());
-    db.prepare(`INSERT INTO admin_records (user_id, ${adminColumns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(user.id, ...Object.values(entry));
-    return reply(res, 201, {});
+  const creating = path === '/api/admin' && req.method === 'POST';
+  const id = creating ? randomUUID() : /^\/api\/admin\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  if (!id || (!creating && !['PUT','DELETE'].includes(req.method))) throw new RequestError(404, 'Lançamento não encontrado.');
+  const body = req.method === 'DELETE' ? null : await readBody(req);
+  const entry = req.method === 'DELETE' ? null : adminEntry(body, id);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const old = db.prepare('SELECT kind, materials FROM admin_records WHERE user_id=? AND id=?').get(user.id, id);
+    if (!creating && (!old || old.kind === 'goal' || (entry && old.kind !== entry.kind))) {
+      throw new RequestError(404, 'Lançamento não encontrado.');
+    }
+    const before = old ? JSON.parse(old.materials) : {};
+    const materials = entry?.kind === 'sale' ? body.materials ?? before : {};
+    if (typeof materials !== 'object' || Array.isArray(materials) || Object.entries(materials).some(([key, n]) =>
+      !/^[a-f0-9-]{36}$/.test(key) || !Number.isInteger(n) || n < 1 || n > 999999999)) {
+      throw new RequestError(400, 'Confira os materiais da venda.');
+    }
+    adjustInventory(user.id, before, materials);
+    if (creating) {
+      db.prepare(`INSERT INTO admin_records (user_id, ${adminColumns}, materials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(user.id, ...Object.values(entry), JSON.stringify(materials));
+    } else if (entry) {
+      db.prepare('UPDATE admin_records SET entry_date=?, name=?, amount_cents=?, unit_cost_cents=?, quantity=?, materials=? WHERE user_id=? AND id=?')
+        .run(entry.entry_date, entry.name, entry.amount_cents, entry.unit_cost_cents, entry.quantity, JSON.stringify(materials), user.id, id);
+    } else db.prepare('DELETE FROM admin_records WHERE user_id=? AND id=?').run(user.id, id);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
   }
-  const id = /^\/api\/admin\/([a-f0-9-]{36})$/.exec(path)?.[1];
-  if (id && req.method === 'PUT') {
-    const entry = adminEntry(await readBody(req), id);
-    const saved = db.prepare(`
-      UPDATE admin_records SET entry_date = ?, name = ?, amount_cents = ?, unit_cost_cents = ?, quantity = ?
-      WHERE user_id = ? AND id = ? AND kind = ?
-    `).run(entry.entry_date, entry.name, entry.amount_cents, entry.unit_cost_cents, entry.quantity, user.id, id, entry.kind);
-    if (saved.changes) return reply(res, 200, {});
-  }
-  if (id && req.method === 'DELETE') {
-    const deleted = db.prepare("DELETE FROM admin_records WHERE user_id = ? AND id = ? AND kind <> 'goal'").run(user.id, id);
-    if (deleted.changes) return reply(res, 200, {});
-  }
-  throw new RequestError(404, 'Lançamento não encontrado.');
+  return reply(res, creating ? 201 : 200, {});
 }
 
 async function costCatalogApi(req, res, path, user) {
@@ -454,7 +553,62 @@ async function api(req, res, path) {
     throw new RequestError(409, 'A conta mudou em outra aba. Recarregue esta página.');
   }
   if (path === '/api/filaments' || path.startsWith('/api/filaments/')) return filamentApi(req, res, path, user);
+  if (path === '/api/quote-folders' && method === 'GET') {
+    const rows = db.prepare('SELECT name FROM quote_folders WHERE user_id=?').all(user.id);
+    return reply(res, 200, { folders: rows.map(row => row.name) });
+  }
+  if (path === '/api/quote-folders' && method === 'POST') {
+    const { name } = await readBody(req);
+    if (typeof name !== 'string' || !name.trim() || name.length > 70) throw new RequestError(400, 'Nome da pasta inválido.');
+    db.prepare('INSERT OR IGNORE INTO quote_folders (user_id,name) VALUES (?,?)').run(user.id, name.trim());
+    return reply(res, 200, {});
+  }
+  if (path === '/api/cost-profile' && method === 'GET') {
+    const row = db.prepare('SELECT data FROM cost_profiles WHERE user_id=?').get(user.id);
+    return reply(res, 200, { profile: row ? JSON.parse(row.data) : null });
+  }
+  if (path === '/api/cost-profile' && method === 'PUT') {
+    const profile = await readBody(req);
+    if (!Array.isArray(profile.materials)) throw new RequestError(400, 'Confira os materiais.');
+    db.prepare('INSERT INTO cost_profiles(user_id,data) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data')
+      .run(user.id, JSON.stringify(profile));
+    return reply(res, 200, {});
+  }
+  if (path === '/api/inventory' || path.startsWith('/api/inventory/')) return inventoryApi(req, res, path, user);
   if (path === '/api/admin' || path.startsWith('/api/admin/')) return administrationApi(req, res, path, user);
+  if (path === '/api/products' && req.method === 'GET') {
+    const rows = db.prepare('SELECT id, data FROM products WHERE user_id = ? ORDER BY rowid DESC').all(user.id);
+    return reply(res, 200, rows.map(row => ({ id: row.id, data: JSON.parse(row.data) })));
+  }
+  const productId = /^\/api\/products\/([a-f0-9-]{36})$/.exec(path)?.[1];
+  if (productId && req.method === 'DELETE') {
+    db.prepare('DELETE FROM products WHERE user_id = ? AND id = ?').run(user.id, productId);
+    return reply(res, 200, {});
+  }
+  if ((path === '/api/products' && req.method === 'POST') || (productId && req.method === 'PUT')) {
+    const data = await readBody(req);
+    if (!productId && data?.kind === 'category') {
+      if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 60) {
+        throw new RequestError(400, 'Confira o nome da categoria.');
+      }
+      db.prepare('INSERT INTO products VALUES (?, ?, ?)').run(user.id, randomUUID(),
+        JSON.stringify({ kind: 'category', name: data.name.trim() }));
+      return reply(res, 201, {});
+    }
+    if (!data || data.kind || typeof data.product !== 'string' || !data.product.trim() || typeof data.code !== 'string' ||
+        !data.code.trim() || typeof data.notes !== 'string' || typeof data.photo !== 'string' ||
+        !['height','width','depth','weight','hours','price'].every(key =>
+          Number.isFinite(data[key]) && (key === 'price' ? data[key] >= 0 : data[key] > 0))) {
+      throw new RequestError(400, 'Confira os dados do produto.');
+    }
+    if (productId) {
+      const result = db.prepare('UPDATE products SET data = ? WHERE user_id = ? AND id = ?').run(JSON.stringify(data), user.id, productId);
+      if (!result.changes) throw new RequestError(404, 'Produto não encontrado.');
+    } else {
+      db.prepare('INSERT INTO products VALUES (?, ?, ?)').run(user.id, randomUUID(), JSON.stringify(data));
+    }
+    return reply(res, 200, {});
+  }
   if (path === '/api/orders' || path.startsWith('/api/orders/')) return ordersApi(req, res, path, user);
   if (path === '/api/cost-catalog' || path.startsWith('/api/cost-catalog/')) return costCatalogApi(req, res, path, user);
 
@@ -508,3 +662,4 @@ createServer(async (req, res) => {
     reply(res, status, { error: status === 500 ? 'Não foi possível concluir a operação.' : error.message });
   }
 }).listen(port, host, () => console.log(`Kroma disponível em http://${host}:${port}`));
+

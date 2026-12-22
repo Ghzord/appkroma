@@ -1,0 +1,147 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 310">
+ <style>
+  .vase { --duration: 10s; --delay: -2s; --height: 63px; --travel: vase; }
+  .robot { --duration: 12s; --delay: -7s; --height: 68px; --travel: robot; }
+  .lamp { --duration: 9s; --delay: -4s; --height: 58px; --travel: lamp; }
+  .piece { transform-box: fill-box; }
+  .progress { stroke-dasharray: 114; }
+  @media (prefers-reduced-motion: no-preference) {
+    .piece, .rail, .nozzle, .progress {
+      animation: var(--motion) var(--duration) linear var(--delay) infinite;
+    }
+    .piece { --motion: print; }
+    .rail { --motion: rise; }
+    .nozzle { --motion: var(--travel); }
+    .progress { --motion: fill; }
+
+  }
+  @keyframes print {
+    0%, 100% { clip-path: inset(100% 0 0); }
+    82%, 96% { clip-path: inset(0); }
+    0%, 96% { opacity: 1; }
+    99%, 100% { opacity: 0; }
+  }
+  @keyframes rise {
+    0%, 100% { transform: translateY(var(--height)); }
+    82% { transform: translateY(0); }
+    87%, 96% { transform: translateY(-10px); }
+  }
+  @keyframes fill {
+    0%, 100% { stroke-dashoffset: 114; }
+    82%, 96% { stroke-dashoffset: 0; }
+  }
+  @keyframes vase {
+    0%, 82%, 100% { transform: translateX(0); }
+    4%, 74% { transform: translateX(22px); }
+    11%, 55% { transform: translateX(-28px); }
+    18%, 34% { transform: translateX(32px); }
+    26%, 41% { transform: translateX(-32px); }
+    48% { transform: translateX(30px); }
+    62% { transform: translateX(22px); }
+    68%, 79% { transform: translateX(-20px); }
+    88%, 96% { transform: translateX(36px); }
+  }
+  @keyframes robot {
+    0%, 82%, 100% { transform: translateX(0); }
+    4%, 14%, 37%, 48% { transform: translateX(17px); }
+    9%, 20%, 42% { transform: translateX(-18px); }
+    26% { transform: translateX(31px); }
+    32% { transform: translateX(-30px); }
+    54%, 66%, 78% { transform: translateX(-22px); }
+    60%, 72% { transform: translateX(24px); }
+    88%, 96% { transform: translateX(-38px); }
+  }
+  @keyframes lamp {
+    0%, 82%, 100% { transform: translateX(0); }
+    4% { transform: translateX(18px); }
+    10% { transform: translateX(-16px); }
+    14%, 22%, 30% { transform: translateX(4px); }
+    18%, 26% { transform: translateX(-4px); }
+    35% { transform: translateX(-34px); }
+    43% { transform: translateX(32px); }
+    51% { transform: translateX(-29px); }
+    58% { transform: translateX(26px); }
+    65% { transform: translateX(-24px); }
+    72% { transform: translateX(21px); }
+    79% { transform: translateX(-17px); }
+    88%, 96% { transform: translateX(35px); }
+  }
+ </style>
+ <defs>
+  <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#382b54"/><stop offset="1" stop-color="#231c37"/></linearGradient>
+  <linearGradient id="metal"><stop stop-color="#afaac6"/><stop offset=".45" stop-color="#faf8ff"/><stop offset="1" stop-color="#9894ae"/></linearGradient>
+  <linearGradient id="violet"><stop stop-color="#7b45df"/><stop offset=".5" stop-color="#daabff"/><stop offset="1" stop-color="#9048ed"/></linearGradient>
+  <pattern id="layers" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1H4" stroke="#24193e" opacity=".22"/></pattern>
+  <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#bda2ee" opacity=".14"/></pattern>
+  <g id="base">
+   <ellipse cy="12" rx="83" ry="9" fill="#171126"/>
+   <rect x="-66" y="4" width="132" height="9" rx="4" fill="#110f20"/>
+   <rect x="-75" y="-9" width="150" height="18" rx="5" fill="url(#metal)"/>
+   <rect x="29" y="-6" width="36" height="12" rx="2" fill="#302745"/>
+   <path d="M34 0h16" stroke="#67e7ce" stroke-width="4"/><circle cx="59" r="2" fill="#eee4ff"/>
+   <path d="M-58 -20H58L68 -11H-68Z" fill="#8d83a5"/><rect x="-68" y="-13" width="136" height="5" rx="2" fill="#423754"/>
+  </g>
+  <g id="head">
+   <path d="M-6 9H6L2 17H-2Z" fill="#ffbe65"/>
+   <rect x="-17" y="-12" width="34" height="24" rx="5" fill="#e7e4f1"/>
+   <rect x="-11" y="-9" width="22" height="18" rx="4" fill="#332748"/>
+   <circle r="6" fill="none" stroke="#a892d4" stroke-width="2"/><circle r="2" fill="#b799e8"/>
+  </g>
+ </defs>
+ <rect x="1" y="1" width="598" height="308" rx="25" fill="url(#panel)" stroke="#584478" stroke-width="2"/>
+ <rect x="8" y="8" width="584" height="229" rx="22" fill="url(#dots)"/>
+ <path d="M2 245H598V284Q598 308 574 308H26Q2 308 2 284Z" fill="#1b152c"/>
+ <g class="vase" transform="translate(105 215)">
+  <path d="M-58 -10V-141H58V-10" stroke="url(#metal)" stroke-width="12" fill="none"/>
+  <path d="M-58 -14V-136M58 -14V-136" stroke="#746d89" stroke-width="3"/>
+  <g class="rail"><g class="nozzle"><path d="M0 -100C0 -152 30 -127 22 -153" stroke="#c79aff" stroke-width="2" fill="none"/></g></g>
+  <use href="#base"/>
+  <g class="piece">
+  <path id="vase" d="M-24 -17Q-46 -41 -20 -65L-25 -80H25L20 -65Q46 -41 24 -17Z" fill="url(#violet)"/>
+  <use href="#vase" style="fill:url(#layers)"/>
+  <path d="M-29 -28H29M-27 -57H27M-23 -64H23M-24 -73H24" stroke="#7032cb" opacity=".55"/>
+  </g>
+  <g class="rail"><path d="M-67 -97H67" stroke="#a5a0b7" stroke-width="8"/><g class="nozzle"><use href="#head" y="-97"/></g></g>
+ </g>
+ <g class="robot" transform="translate(300 215)">
+  <path d="M-36 -151L-44 -193M-11 -151L-13 -193M11 -151L16 -193M36 -151L43 -193" stroke="#c8b6f6" stroke-width="2"/>
+  <rect x="-52" y="-166" width="104" height="26" rx="5" fill="#151223"/>
+  <path d="M-43 -154h13m11 0h13m11 0h13m11 0h13" stroke="#ae88ff" stroke-width="7"/>
+  <rect x="-78" y="-145" width="156" height="153" rx="14" fill="url(#metal)"/>
+  <rect x="-65" y="-129" width="130" height="119" rx="7" fill="#171729" stroke="#62597d" stroke-width="5"/>
+  <path d="M-60 -24L35 -126H57L-44 -18Z" fill="#fff" opacity=".06"/>
+  <use href="#base"/>
+  <g class="piece">
+  <path d="M-13 -18V-40M13 -18V-40M-30 -29V-46H30V-29" stroke="#8b5be5" stroke-width="12" fill="none"/>
+  <rect x="-20" y="-22" width="14" height="5" rx="2" fill="#8b5be5"/><rect x="6" y="-22" width="14" height="5" rx="2" fill="#8b5be5"/>
+  <rect x="-21" y="-58" width="42" height="32" rx="7" fill="url(#violet)"/>
+  <rect x="-26" y="-85" width="52" height="33" rx="10" fill="#dac6ff"/>
+  <rect x="-20" y="-79" width="40" height="20" rx="8" fill="#342554"/>
+  <path d="M-9 -72v6m18 -6v6" stroke="#67e7ce" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g class="rail"><path d="M-64 -102H64" stroke="#807a90" stroke-width="6"/><g class="nozzle"><use href="#head" y="-102"/></g></g>
+ </g>
+ <g class="lamp" transform="translate(495 215)">
+  <path d="M-54 -13V-137H54V-13" fill="none" stroke="#d5d1e5" stroke-width="11"/>
+  <path d="M-64 -161H64" stroke="#b5afcc" stroke-width="6"/>
+  <rect x="-55" y="-181" width="40" height="40" rx="7" fill="url(#violet)"/>
+  <rect x="15" y="-181" width="40" height="40" rx="7" fill="#67daca"/>
+  <use href="#base"/>
+  <g class="piece"><path d="M-22 -17H22L16 -26H-16Z" fill="#b6aecb"/>
+  <path d="M0 -25V-46" stroke="#e5d8ff" stroke-width="9"/>
+  <path d="M-37 -41L-18 -75H18L37 -41Z" fill="#77e1d3"/>
+  <path d="M-37 -41L-18 -75H18L37 -41Z" fill="url(#layers)"/>
+  </g>
+  <g class="rail"><path d="M-64 -92H64" stroke="#a19bb6" stroke-width="7"/><g class="nozzle"><use href="#head" y="-92"/></g></g>
+ </g>
+ <g fill="#dad0ef" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="600">
+  <text x="105" y="272">Vaso</text><text x="300" y="272">Robô</text><text x="495" y="272">Luminária</text>
+ </g>
+ <g stroke-width="4" stroke-linecap="round">
+  <path d="M48 287H162M243 287H357M438 287H552" stroke="#463959"/>
+  <path class="vase progress" d="M48 287H162" stroke="#bd92ff"/>
+  <path class="robot progress" d="M243 287H357" stroke="#bd92ff"/>
+  <path class="lamp progress" d="M438 287H552" stroke="#77e1d3"/>
+ </g>
+</svg>
+
