@@ -97,7 +97,7 @@ function calculate() {
   const invalid = inputs.some(value => !Number.isFinite(value) || value < 0) ||
     ['days', 'hours', 'minutes'].some(id => !Number.isInteger(num(id))) ||
     items.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0) ||
-    num('fees') + num('margin') >= 100;
+    feeRate >= 1 || margin >= 1;
   const invalidPrice = Number.isNaN(override);
 
   const filament = num('weight') * num('filament') / 1000 * count;
@@ -121,7 +121,10 @@ function calculate() {
   const failure = printingCost * failureRate;
   const cost = printingCost + failure + extra;
   const unitCost = cost / count;
-  const suggested = invalid ? 0 : Math.round((unitCost + fixedFee) / (1 - feeRate - margin) * 100) / 100;
+  // Arredonde para cima para preservar a margem após a comissão sobre a venda.
+  const roundUp = value => Math.ceil(value * 100 - 1e-8) / 100;
+  const targetNet = invalid ? 0 : roundUp(unitCost / (1 - margin));
+  const suggested = invalid ? 0 : roundUp((targetNet + fixedFee) / (1 - feeRate));
   const ready = !invalid && Number.isFinite(suggested) && num('weight') > 0 && num('filament') > 0;
   const price = manual ? (invalidPrice ? 0 : override) : suggested;
   const total = orderTotal(price, count);
@@ -139,6 +142,8 @@ function calculate() {
   el('reset-price').hidden = !manual;
   el('price-note').textContent = !ready ? 'Informe o peso e o preço do filamento para ver a sugestão.' :
     manual ? 'Sugestão automática: ' + money(suggested) + ' por unidade.' :
+    feeRate || fixedFee ? 'Por unidade: ' + money(suggested - fees / count) + ' após descontar ' +
+      money(suggested * feeRate) + ' de comissão e ' + money(fixedFee) + ' de tarifa fixa.' :
     'Sugestão automática por unidade.';
   el('r-time').textContent = Math.floor(totalMinutes / 60) + ' h ' + String(totalMinutes % 60).padStart(2, '0') + ' min';
   renderExtraBreakdown(breakdown);
@@ -146,7 +151,7 @@ function calculate() {
     el('r-' + id).textContent = money(value);
   }
   el('r-profit').classList.toggle('negative-profit', profit < 0);
-  el('error').textContent = invalid ? 'Use valores positivos, tempo em números inteiros e taxas + margem abaixo de 100%.' :
+  el('error').textContent = invalid ? 'Use valores positivos e tempo em números inteiros. A taxa de venda e a margem devem ficar abaixo de 100% cada.' :
     invalidPrice ? 'Informe um preço a partir de R$ 0,01, com até duas casas decimais.' :
     !validQuantity ? 'Informe uma quantidade inteira entre 1 e 1.000.000.' : '';
 }
