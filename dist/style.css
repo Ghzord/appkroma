@@ -1227,7 +1227,6 @@ html.custom-menus select:not([multiple]) {
   .studio-links { gap: 18px; }
 }
 
-#sidebar-toggle { display: none; }
 #main-nav .nav { gap: 12px; padding: 10px 13px; font-size: 15px; border-radius: 10px; letter-spacing: 0; text-align: left; }
 #main-nav .nav-text { display: inline; margin: 0; }
 #main-nav .nav > :first-child { width: 20px; display: inline-grid; place-items: center; flex: none; font-size: 18px; }
@@ -1236,7 +1235,6 @@ html.custom-menus select:not([multiple]) {
 #main-nav .nav-section:first-child { margin-top: 4px; }
 @media (min-width: 1120px) {
   body { --rail: 78px; padding-left: var(--rail); }
-  body.pinned-sidebar { --rail: 230px; }
   .site-header {
     position: fixed; inset: 0 auto 0 0; width: var(--rail); height: 100dvh;
     z-index: 20; display: block; border: 0; border-right: 1px solid var(--line);
@@ -1251,14 +1249,6 @@ html.custom-menus select:not([multiple]) {
   .site-header .brand { padding: 22px 6px; border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
   .site-header .logo, #main-nav .nav > :first-child { flex-shrink: 0; }
   .site-header .brand div { line-height: 1.2; }
-  #sidebar-toggle {
-    display: grid; place-items: center; position: absolute; right: -14px; top: 30px;
-    width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
-    background: white; color: var(--accent); cursor: pointer; box-shadow: 0 2px 6px #31204b14;
-  }
-  #sidebar-toggle:hover { background: var(--accent-soft); }
-  #sidebar-toggle .fi { font-size: 17px; transition: transform .2s; }
-  .pinned-sidebar #sidebar-toggle .fi { transform: rotate(180deg); }
   #main-nav { flex: 1; flex-direction: column; overflow: hidden auto; padding: 14px 0; }
   #main-nav > * { flex: none; }
   .site-header .account-tools { padding: 16px 0; border-top: 1px solid var(--line); justify-content: center; }
@@ -1273,7 +1263,7 @@ html.custom-menus select:not([multiple]) {
   .site-header #login-link { padding: 10px 0; font-size: 13px; }
   .site-header .account-link { padding: 5px; }
   @media (prefers-reduced-motion: reduce) {
-    .site-header, .site-header :is(.nav-text, .brand div, .nav-section), #sidebar-toggle .fi { transition: none; }
+    .site-header, .site-header :is(.nav-text, .brand div, .nav-section) { transition: none; }
   }
   .studio-hero h1 { font-size: clamp(44px, 4.4vw, 70px); }
 }

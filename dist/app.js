@@ -343,7 +343,6 @@ const screens = new Map(
 const mainNav = el('main-nav');
 const navToggle = el('nav-toggle');
 const navLinks = mainNav.querySelectorAll('.nav');
-const sidebarToggle = el('sidebar-toggle');
 for (const link of navLinks) {
   const label = document.createElement('span');
   label.className = 'nav-text';
@@ -352,17 +351,9 @@ for (const link of navLinks) {
   link.title = label.textContent;
 }
 const sidebar = document.querySelector('.site-header');
-let sidebarPinned = false;
 let sidebarHovered = false;
-try { sidebarPinned = localStorage.getItem('kroma-sidebar') === 'pinned'; } catch {}
 function updateSidebar() {
-  const expanded = sidebarPinned || sidebarHovered || !!sidebar.querySelector(':focus-visible');
-  document.body.classList.toggle('pinned-sidebar', sidebarPinned);
-  sidebar.classList.toggle('is-expanded', expanded);
-  sidebarToggle.setAttribute('aria-expanded', String(expanded));
-  sidebarToggle.setAttribute('aria-pressed', String(sidebarPinned));
-  sidebarToggle.title = sidebarPinned ? 'Voltar à expansão automática' : 'Fixar menu aberto';
-  sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
+  sidebar.classList.toggle('is-expanded', sidebarHovered || Boolean(sidebar.querySelector(':focus-visible')));
 }
 sidebar.addEventListener('pointerenter', event => {
   if (event.pointerType === 'touch') return;
@@ -375,13 +366,6 @@ sidebar.addEventListener('pointerleave', () => {
 });
 sidebar.addEventListener('focusin', updateSidebar);
 sidebar.addEventListener('focusout', () => queueMicrotask(updateSidebar));
-updateSidebar();
-sidebarToggle.onclick = () => {
-  sidebarPinned = !sidebarPinned;
-  updateSidebar();
-  try { localStorage.setItem('kroma-sidebar', sidebarPinned ? 'pinned' : 'auto'); } catch {}
-};
-
 function setMenuOpen(open) {
   navToggle.setAttribute('aria-expanded', String(open));
 }
