@@ -12,7 +12,7 @@ Abra [Kroma no navegador](http://127.0.0.1:3000), selecione **Entrar** e depois 
 
 A calculadora também pode ser usada sem conta. Os cálculos feitos nessa condição ficam no histórico local. Para trazer registros antigos, abra o endereço original (inclusive `dist/index.html` se usava o arquivo diretamente), selecione **Histórico** e **Exportar histórico local**. Entre na conta na versão com servidor e selecione **Importar arquivo de histórico**. Para registros locais do mesmo endereço, use **Importar do navegador**.
 
-Informe peso, tempo, mão de obra e custos adicionais para uma peça. A reserva para falhas incide sobre os custos de produção. O preço é o custo com reserva mais a taxa fixa, dividido por 1 menos a taxa percentual e a margem. As taxas e a margem são percentuais do preço de venda.
+Informe peso, tempo, mão de obra e custos adicionais para uma peça. A reserva para falhas incide apenas sobre filamento, energia e hora de máquina. Mão de obra e demais custos adicionais entram depois da reserva. O preço é o custo com reserva mais a taxa fixa, dividido por 1 menos a taxa percentual e a margem. As taxas e a margem são percentuais do preço de venda.
 
 A Shopee e o Mercado Livre têm condições de cobrança variáveis. Informe manualmente as taxas aplicáveis; elas não são obtidas automaticamente das plataformas e custos de frete devem ser considerados conforme o anúncio. O último valor informado é guardado por canal neste navegador.
 

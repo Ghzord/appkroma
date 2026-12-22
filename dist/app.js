@@ -116,10 +116,10 @@ function calculate() {
     total: (Number(item.amount) || 0) * (item.scope === 'order' ? 1 : count)
   }));
   const extra = breakdown.reduce((sum, item) => sum + item.total, 0);
-  const productionCost = filament + machine + energy + extra;
+  const printingCost = filament + machine + energy;
   const failureRate = num('failure') / 100;
-  const failure = productionCost * failureRate;
-  const cost = productionCost + failure;
+  const failure = printingCost * failureRate;
+  const cost = printingCost + failure + extra;
   const unitCost = cost / count;
   const suggested = invalid ? 0 : Math.round((unitCost + fixedFee) / (1 - feeRate - margin) * 100) / 100;
   const ready = !invalid && Number.isFinite(suggested) && num('weight') > 0 && num('filament') > 0;
