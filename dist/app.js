@@ -1,8 +1,160 @@
-﻿const ids=['name','weight','filament','days','hours','minutes','labor','failure','fees','fixedFee','margin','quantity'];
+﻿const ids=['name','weight','filament','days','hours','minutes','labor','failure','margin','quantity'];
 const el=id=>document.getElementById(id), money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), num=id=>Number(el(id).value)||0, storage='kroma-calculos-v1';
-let result=null, market="Venda direta", editingId=null;
-function selectMarket(value,loadRates=false){market=value;const badge=el('r-market');badge.textContent=value;badge.className='market-badge '+(value==='Shopee'?'shopee':value==='Mercado Livre'?'ml':'direct');document.querySelectorAll('[data-market]').forEach(b=>{const active=b.dataset.market===value;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});if(loadRates){let rates={};try{rates=JSON.parse(localStorage.getItem(ratesKey())||'{}')}catch{}el('fees').value=rates[value]?.fees??0;el('fixedFee').value=rates[value]?.fixedFee??0;calculate()}}
-function saveRates(){try{const rates=JSON.parse(localStorage.getItem(ratesKey())||'{}');rates[market]={fees:el('fees').value,fixedFee:el('fixedFee').value};localStorage.setItem(ratesKey(),JSON.stringify(rates))}catch{el('error').textContent='Não foi possível guardar as taxas neste navegador.'}}
+let result = null, editingId = null, editingMarket = 'Venda direta';
+const panels = new Map();
+const roundUp = value => Math.ceil(value * 100 - 1e-8) / 100;
+function savedRates() {
+  try { return JSON.parse(localStorage.getItem(ratesKey()) || '{}') || {}; }
+  catch { return {}; }
+}
+
+const platforms = [['Shopee','shopee'], ['Mercado Livre','ml'], ['TikTok Shop','tiktok']];
+const sellerProfiles = document.querySelectorAll('.seller-profiles button');
+for (const profile of sellerProfiles) {
+  profile.onclick = () => {
+    for (const button of sellerProfiles) {
+      button.setAttribute('aria-pressed', String(button === profile));
+      el(button.getAttribute('aria-controls')).hidden = button !== profile;
+    }
+  };
+}
+const platformLogos = new Map([['Shopee','shopee.png'], ['Mercado Livre','mercado-livre.png'], ['TikTok Shop','tiktok-shop.png']]);
+function platformLabel(name) {
+  const label = document.createElement('span');
+  label.textContent = name;
+  if (platformLogos.has(name)) {
+    label.className = 'platform-label';
+    const logo = document.createElement('img');
+    logo.src = platformLogos.get(name);
+    logo.alt = '';
+    logo.width = logo.height = 19;
+    label.prepend(logo);
+  }
+  return label;
+}
+const platformPrice = (target, rate, fixed) => roundUp((target + fixed) / (1 - rate));
+function initSalesPanels() {
+  for (const [name, style] of [...platforms, ['B2B','b2b']]) {
+    const wholesale = name === 'B2B';
+    const card = document.createElement('div');
+    card.className = 'sales-panel ' + style;
+    const field = (key, label, suffix) => `<label>${label}<div class="input-wrap"><input type="number" name="${key}" min="0" step="any"><span>${suffix}</span></div></label>`;
+    card.innerHTML = `<label class="sales-toggle"><input type="checkbox" aria-controls="sales-${style}"><strong></strong></label>
+      <div id="sales-${style}" hidden>
+        <div class="sales-fields">${wholesale ? field('failure','Reserva para falhas','%') + field('margin','Margem de lucro','%') :
+          field('fees','Taxa de venda','%') + field('fixedFee','Taxa fixa por peça','R$')}</div>
+        <label class="sales-override" hidden>Preço manual por peça (R$)<input type="number" min="0.01" step="0.01" placeholder="Automático"></label>
+        <p role="alert" class="error"></p><div class="sales-totals result-lines" aria-live="polite"></div>
+      </div>`;
+    const toggle = card.querySelector('input');
+    toggle.after(platformLabel(name));
+    if (wholesale) toggle.after(document.createElement('i'));
+    const body = toggle.parentElement.nextElementSibling;
+    const inputs = [...card.querySelectorAll('.sales-fields input')];
+    const override = card.querySelector('.sales-override input');
+    const values = () => Object.fromEntries(inputs.map(input => [input.name, input.value]));
+    const panel = { card, toggle, body, inputs, override, values, wholesale };
+    panels.set(name, panel);
+    toggle.onchange = () => { body.hidden = !toggle.checked; calculate(); };
+    body.oninput = event => {
+      calculate();
+      if (!wholesale || !inputs.includes(event.target) || inputs.some(i => i.value === '' || !i.validity.valid)) return;
+      try {
+        localStorage.setItem(ratesKey(), JSON.stringify({ ...savedRates(), [name]: values() }));
+      } catch { el('error').textContent = 'Não foi possível guardar os ajustes do canal.'; }
+    };
+    el('sales-panels').append(card);
+  }
+}
+
+const channelKeys = { 'Venda direta': 'direct', ...Object.fromEntries(platforms), B2B: 'b2b' };
+function quotePrices(item) {
+  const prices = Object.entries(channelKeys).map(([name, key]) => [name, item.values[key + 'UnitPrice']])
+    .filter(([, price]) => Number.isFinite(price) && price >= 0);
+  return prices.length ? prices : [[item.market || 'Venda direta', item.price]];
+}
+
+function snapshotPrices() {
+  const values = { directUnitPrice: result.price };
+  for (const [name, panel] of panels) {
+    if (!panel.toggle.checked || !panel.result?.valid) continue;
+    const key = channelKeys[name];
+    values[key + 'UnitPrice'] = panel.result.price;
+    values[key + 'Settings'] = JSON.stringify({ ...panel.values(), override: panel.override.value });
+  }
+  return values;
+}
+
+function resetSalesPanels(item) {
+  const saved = savedRates();
+  editingMarket = item?.market || 'Venda direta';
+  for (const [name, panel] of panels) {
+    const primary = editingMarket === name;
+    const key = channelKeys[name];
+    const active = primary || Number.isFinite(item?.values[key + 'UnitPrice']);
+    let config = primary ? item.values : (panel.wholesale ? saved[name] : null);
+    if (active && item.values[key + 'Settings']) {
+      try { config = JSON.parse(item.values[key + 'Settings']); } catch { /* Mantém os ajustes disponíveis. */ }
+    }
+    panel.toggle.checked = active;
+    panel.body.hidden = !active;
+    for (const input of panel.inputs) input.value = config?.[input.name] ?? (panel.wholesale ? el(input.name).value : 0);
+    panel.override.value = active ? config?.override ?? (primary ? priceText().replace(',', '.') : '') : '';
+    panel.override.parentElement.hidden = !panel.override.value;
+    if (primary) {
+      priceEditor.value = '';
+      if (panel.wholesale) {
+        el('failure').value = item.values.directFailure ?? 10;
+        el('margin').value = item.values.directMargin ?? 30;
+      }
+      if (item.values.directPrice) priceEditor.value = item.values.directPrice;
+    }
+  }
+}
+
+function calculateChannels(printingCost, extra, count) {
+  for (const [name, panel] of panels) {
+    const { card, toggle, inputs, override, wholesale } = panel;
+    const badge = card.querySelector('strong');
+    badge.textContent = '';
+    panel.result = null;
+    if (!toggle.checked) continue;
+    const config = panel.values();
+    const rate = Number(config.fees || 0) / 100;
+    const fixed = Number(config.fixedFee || 0);
+    const margin = Number(config.margin || 0) / 100;
+    const reserve = wholesale ? printingCost * Number(config.failure) / 100 : 0;
+    const cost = wholesale ? printingCost + reserve + extra : result.cost * count;
+    // Cada canal parte da venda direta ou do custo B2B, sem alterar o resumo.
+    const target = wholesale ? roundUp(cost / count / (1 - margin)) : result.price;
+    const price = override.value ? override.valueAsNumber : platformPrice(target, rate, fixed);
+    const total = orderTotal(price, count);
+    const commission = total * rate;
+    const fees = commission + fixed * count;
+    const summary = card.querySelector('.sales-totals');
+    summary.replaceChildren();
+    const invalid = inputs.some(i => !i.value || !i.validity.valid) || !override.validity.valid ||
+      margin >= 1 || rate >= 1 || !Number.isFinite(total + cost + fees);
+    const error = card.querySelector('.error');
+    error.textContent = !result.valid ? 'Confira os dados da peça.' : invalid ?
+      'Preencha os campos com valores positivos ou zero. Margem e comissão devem ser menores que 100%.' : '';
+    if (error.textContent) continue;
+    badge.textContent = money(price);
+    const lines = [['Preço por peça',price], ['Total do pedido',total], ...(wholesale ?
+      [['Reserva para falhas',reserve],['Custo do pedido',cost]] :
+      [['Comissão',commission],['Taxa fixa total',fixed * count],['Valor após taxas',total - fees]]),
+      ['Lucro estimado',total - fees - cost]];
+    for (const [label, amount] of lines) {
+      const row = document.createElement('div');
+      row.innerHTML = '<span></span><b></b>';
+      row.firstChild.textContent = label;
+      row.lastChild.textContent = money(amount);
+      if (label === 'Lucro estimado') row.className = amount < 0 ? 'negative-profit' : 'profit';
+      summary.append(row);
+    }
+    panel.result = { price, cost: cost / count, valid: true };
+  }
+}
 function setCostScope(select, scope) {
   select.value = scope === 'order' ? 'order' : 'unit';
 }
@@ -91,13 +243,11 @@ function calculate() {
   const quantity = num('quantity');
   const validQuantity = Number.isInteger(quantity) && quantity >= 1 && quantity <= 1_000_000;
   const count = validQuantity ? quantity : 1;
-  const feeRate = num('fees') / 100;
   const margin = num('margin') / 100;
-  const fixedFee = num('fixedFee');
   const invalid = inputs.some(value => !Number.isFinite(value) || value < 0) ||
     ['days', 'hours', 'minutes'].some(id => !Number.isInteger(num(id))) ||
     items.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0) ||
-    feeRate >= 1 || margin >= 1;
+    margin >= 1;
   const invalidPrice = Number.isNaN(override);
 
   const filament = num('weight') * num('filament') / 1000 * count;
@@ -121,16 +271,13 @@ function calculate() {
   const failure = printingCost * failureRate;
   const cost = printingCost + failure + extra;
   const unitCost = cost / count;
-  // Arredonde para cima para preservar a margem após a comissão sobre a venda.
-  const roundUp = value => Math.ceil(value * 100 - 1e-8) / 100;
-  const targetNet = invalid ? 0 : roundUp(unitCost / (1 - margin));
-  const suggested = invalid ? 0 : roundUp((targetNet + fixedFee) / (1 - feeRate));
+  const suggested = invalid ? 0 : roundUp(unitCost / (1 - margin));
   const ready = !invalid && Number.isFinite(suggested) && num('weight') > 0 && num('filament') > 0;
   const price = manual ? (invalidPrice ? 0 : override) : suggested;
   const total = orderTotal(price, count);
-  const fees = total * feeRate + fixedFee * count;
-  const profit = total - cost - fees;
-  result = { price, cost: unitCost, valid: ready && !invalidPrice && validQuantity && Number.isFinite(total) && Number.isFinite(fees) };
+  const profit = total - cost;
+  result = { price, cost: unitCost, valid: ready && !invalidPrice && validQuantity && Number.isFinite(total) };
+  calculateChannels(printingCost, extra, count);
   el('piece-total-label').textContent = validQuantity ? 'Total · ' + quantityLabel(quantity) : 'Total';
   el('piece-total-value').textContent = result.valid ? money(total) : '–';
 
@@ -142,16 +289,14 @@ function calculate() {
   el('reset-price').hidden = !manual;
   el('price-note').textContent = !ready ? 'Informe o peso e o preço do filamento para ver a sugestão.' :
     manual ? 'Sugestão automática: ' + money(suggested) + ' por unidade.' :
-    feeRate || fixedFee ? 'Por unidade: ' + money(suggested - fees / count) + ' após descontar ' +
-      money(suggested * feeRate) + ' de comissão e ' + money(fixedFee) + ' de tarifa fixa.' :
     'Sugestão automática por unidade.';
   el('r-time').textContent = Math.floor(totalMinutes / 60) + ' h ' + String(totalMinutes % 60).padStart(2, '0') + ' min';
   renderExtraBreakdown(breakdown);
-  for (const [id, value] of Object.entries({ filament, machine, energy, extra, failure, cost, fees, profit })) {
+  for (const [id, value] of Object.entries({ filament, machine, energy, extra, failure, cost, profit })) {
     el('r-' + id).textContent = money(value);
   }
   el('r-profit').classList.toggle('negative-profit', profit < 0);
-  el('error').textContent = invalid ? 'Use valores positivos e tempo em números inteiros. A taxa de venda e a margem devem ficar abaixo de 100% cada.' :
+  el('error').textContent = invalid ? 'Use valores positivos e tempo em números inteiros. A margem deve ficar abaixo de 100%.' :
     invalidPrice ? 'Informe um preço a partir de R$ 0,01, com até duas casas decimais.' :
     !validQuantity ? 'Informe uma quantidade inteira entre 1 e 1.000.000.' : '';
 }
@@ -410,6 +555,7 @@ function showPage() {
 
   const title = screen.dataset.pageTitle;
   document.title = 'Kroma | ' + title;
+
   if (screen.id !== 'calc') el('quote-dialog').close();
   if (screen.id !== 'calc' && screen.id !== 'orcamentos') el('folder-dialog').close();
   if (screen.id === 'calc' || screen.id === 'orcamentos') {
@@ -466,7 +612,7 @@ function loadCalculation(item) {
     el('hours').value = Math.floor(minutes / 60) % 24;
     el('minutes').value = minutes % 60;
   }
-  selectMarket(item.market || 'Venda direta');
+  resetSalesPanels(item);
   setExtras(item.extras ?? (Number(item.values.other) ? [{ name: 'Embalagem e outros', amount: item.values.other }] : []));
 }
 
@@ -499,7 +645,7 @@ function render() {
     const title = document.createElement('h3');
     const channelBadge = document.createElement('span');
     channelBadge.className = 'history-item-channel';
-    channelBadge.textContent = item.market || 'Venda direta';
+    channelBadge.append(platformLabel(item.market || 'Venda direta'));
     const date = document.createElement('p');
     date.textContent = new Date(item.date).toLocaleString('pt-BR');
     const details = document.createElement('p');
@@ -513,7 +659,7 @@ function render() {
     customer.textContent = item.values.customer || 'Cliente não informado';
     const folder = document.createElement('p');
     folder.textContent = [item.values.folder || 'Sem pasta',item.values.material].filter(Boolean).join(' · ');
-    if (gallery) info.append(title, customer, channelBadge, date, details, folder);
+    if (gallery) info.append(title, customer, date, details, folder);
     else info.append(title, channelBadge, date, details);
     const actions = document.createElement('div');
     actions.className = 'history-actions';
@@ -524,6 +670,20 @@ function render() {
     const amount = document.createElement('strong');
     amount.textContent = money(orderTotal(item.price, quantity));
     total.append(totalLabel, amount);
+    if (gallery) {
+      total.className = 'quote-channel-totals';
+      totalLabel.textContent = 'Total por canal';
+      total.replaceChildren(totalLabel);
+      for (const [name, price] of quotePrices(item)) {
+        const line = document.createElement('div');
+        line.className = channelKeys[name] || 'direct';
+        const label = platformLabel(name);
+        const value = document.createElement('strong');
+        value.textContent = money(orderTotal(price, quantity));
+        line.append(label, value);
+        total.append(line);
+      }
+    }
     const change = (id, label) => {
       editingId = id;
       loadCalculation(item);
@@ -610,8 +770,6 @@ el('reset-price').onclick = () => {
   closePriceEditor({ focusButton: true });
 };
 
-document.querySelectorAll('[data-market]').forEach(b=>b.onclick=()=>selectMarket(b.dataset.market,true));
-['fees','fixedFee'].forEach(id=>el(id).addEventListener('change',saveRates));
 el('add-extra').onclick=()=>{addExtra();calculate()};
 el('history-search').addEventListener('input',render);el('history-market').addEventListener('change',render);
 el('quote-search').addEventListener('input', render);
@@ -623,11 +781,11 @@ function resetCalculation() {
   for (const id of ids) el(id).value = '';
   el('priceOverride').value = '';
   closePriceEditor();
-  const defaults = { failure: 10, fees: 0, fixedFee: 0, margin: 30, quantity: 1 };
+  const defaults = { failure: 10, margin: 30, quantity: 1 };
   for (const [id, value] of Object.entries(defaults)) el(id).value = value;
   costProfile.restore();
   setCostScope(el('labor-scope'), 'unit');
-  selectMarket('Venda direta');
+  resetSalesPanels();
   setExtras([]);
   calculate();
 }
@@ -640,8 +798,8 @@ el('new-quote').onclick = () => {
   quotes.newInFolder();
   page('calc');
 };
-el('example').onclick=()=>{quotes.start();editingId=null;el('save').textContent='Salvar orçamento';el('priceOverride').value='';closePriceEditor();const ex={name:'Suporte para celular',weight:120,filament:120,days:0,hours:5,minutes:0,machine:1.5,labor:3,failure:10,fees:12,fixedFee:0,margin:30,quantity:1};ids.forEach(id=>el(id).value=ex[id]??0);costProfile.restore(ex);setCostScope(el('labor-scope'),'unit');selectMarket('Venda direta');setExtras([{name:'Embalagem',amount:2}]);calculate()};
-el('save').onclick = async () => {
+el('example').onclick=()=>{quotes.start();editingId=null;el('save').textContent='Salvar orçamento';el('priceOverride').value='';closePriceEditor();const ex={name:'Suporte para celular',weight:120,filament:120,days:0,hours:5,minutes:0,machine:1.5,labor:3,failure:10,fees:12,fixedFee:0,margin:30,quantity:1};ids.forEach(id=>el(id).value=ex[id]??0);costProfile.restore(ex);setCostScope(el('labor-scope'),'unit');resetSalesPanels();setExtras([{name:'Embalagem',amount:2}]);calculate()};
+el('save').onclick = () => {
   calculate();
   if (!result.valid) {
     el('error').textContent ||= 'Informe um peso e preço do filamento maiores que zero.';
@@ -649,46 +807,83 @@ el('save').onclick = async () => {
   }
 
   quotes.open(Boolean(editingId));
-};
-el('quote-form').onsubmit = async event => {
-  event.preventDefault();
-  const form = el('quote-form');
-  if (form.inert) return;
-  calculate();
-  if (!result.valid) {
-    el('quote-error').textContent = 'Confira os valores na calculadora.';
-    return;
+  const included = ['Venda direta'];
+  const skipped = [];
+  for (const [name, panel] of panels) {
+    if (panel.toggle.checked) (panel.result?.valid ? included : skipped).push(name);
   }
-  form.inert = true;
-  const save = el('save');
-  save.disabled = true;
-  const values = { ...calculationValues(), ...quotes.read() };
-  const override = manualPrice();
-  if (override !== null) values.priceOverride = String(override);
-  const entry = { values, market, extras: extras(), price: result.price, cost: result.cost };
+  const pdfChannel = el('quote-pdf-channel');
+  pdfChannel.replaceChildren(...included.map(channelOption));
+  pdfChannel.value = included.includes(editingMarket) ? editingMarket : 'Venda direta';
+  el('quote-pdf-field').hidden = included.length === 1;
+  const summary = el('quote-channels');
+  summary.replaceChildren('Totais no cartão: ');
+  included.forEach((name, index) => summary.append(index ? ', ' : '', platformLabel(name)));
+  if (skipped.length) {
+    summary.append('. Confira os campos para incluir ');
+    skipped.forEach((name, index) => summary.append(index ? ', ' : '', platformLabel(name)));
+  }
+};
+function buildQuoteEntry() {
+  calculate();
+  const channel = el('quote-pdf-channel').value || 'Venda direta';
+  const panel = panels.get(channel);
+  const selected = panel ? panel.result : result;
+  if (!selected?.valid) throw new Error('Confira os valores na calculadora.');
+  const values = { ...calculationValues(), ...quotes.read(), ...snapshotPrices(), fees: 0, fixedFee: 0 };
+  if (panel) {
+    values.directMargin = values.margin;
+    values.directFailure = values.failure;
+    if (manualPrice() !== null) values.directPrice = String(manualPrice());
+    Object.assign(values, panel.values());
+    if (panel.override.value) values.priceOverride = panel.override.value;
+  } else if (manualPrice() !== null) values.priceOverride = String(manualPrice());
+  return { values, market: channel, extras: extras(), price: selected.price, cost: selected.cost };
+}
+
+const quoteForm = el('quote-form');
+quoteForm.addEventListener('invalid', event => {
+  el('quote-error').textContent = event.target.name === 'email'
+    ? 'Confira o e-mail do cliente ou deixe o campo vazio.' : event.target.validationMessage;
+}, true);
+quoteForm.onsubmit = async event => {
+  event.preventDefault();
+  const submit = el('quote-submit');
+  if (submit.disabled) return;
+  const label = submit.textContent;
   const savingUser = user;
-  const formState = () => JSON.stringify([calculationValues(), market, extras(), priceText(), editingId]);
-  const initialFormState = formState();
+  const updateId = editingId;
+  const feedback = el('quote-error');
+  feedback.textContent = '';
+  submit.disabled = true;
+  submit.textContent = 'Salvando…';
   try {
-    if (user) {
-      const path = editingId ? 'calculations/' + editingId : 'calculations';
-      await api(path, editingId ? 'PUT' : 'POST', entry);
+    const entry = buildQuoteEntry();
+    quoteForm.inert = true;
+    if (savingUser) {
+      const path = updateId ? 'calculations/' + updateId : 'calculations';
+      await api(path, updateId ? 'PUT' : 'POST', entry);
     } else {
-      entry.id = editingId || Date.now() + '-' + Math.random();
+      entry.id = updateId || Date.now() + '-' + Math.random();
       entry.date = new Date().toISOString();
       const remaining = localRecords().filter(record => record.id !== entry.id);
       localStorage.setItem(storage, JSON.stringify([entry, ...remaining]));
     }
-    if (savingUser !== user || initialFormState !== formState()) return;
+    if (savingUser !== user) throw new Error('A conta mudou durante o envio. Confira os orçamentos da conta anterior.');
     editingId = null;
-    quotes.saved(values);
-    save.textContent = 'Salvar orçamento';
+    editingMarket = entry.market;
+    quotes.saved(entry.values);
+    el('save').textContent = 'Salvar orçamento';
     page('orcamentos');
   } catch (error) {
-    el('quote-error').textContent = error.message;
+    feedback.textContent = error.name === 'QuotaExceededError'
+      ? 'O navegador está sem espaço para salvar o orçamento. Faça um backup antes de liberar espaço.'
+      : error.message || 'Não foi possível salvar. Confira os dados e tente novamente.';
   } finally {
-    form.inert = false;
-    save.disabled = false;
+    quoteForm.inert = false;
+    submit.disabled = false;
+    submit.textContent = label;
+    if (feedback.textContent) feedback.scrollIntoView({ block: 'nearest' });
   }
 };
 
@@ -1339,13 +1534,29 @@ async function start() {
     el('register-error').textContent = accountStartupError;
   }
   setUser(session);
-  if (!session) costProfile.load();
+  if (!session) { resetSalesPanels(); costProfile.load(); }
   calculate();
   window.addEventListener('hashchange', showPage);
   showPage();
 }
 
-const quotes = initQuotes({ el, api, getUser: () => user, records, render, money, savedQuantity, orderTotal, storage, openDeleteDialog });
+function channelOption(name) {
+  const option = new Option(name, name);
+  if (platformLogos.has(name)) option.dataset.logo = channelKeys[name];
+  return option;
+}
+for (const select of [el('history-market'), el('quote-market')]) {
+  for (const option of select.options) {
+    if (platformLogos.has(option.value)) option.dataset.logo = channelKeys[option.value];
+  }
+}
+for (const label of document.querySelectorAll('.product-prices label')) {
+  const name = label.firstChild.textContent.trim();
+  if (platformLogos.has(name)) label.firstChild.replaceWith(platformLabel(name));
+}
+initSalesPanels();
+
+const quotes = initQuotes({ el, api, getUser: () => user, records, render, money, savedQuantity, orderTotal, storage, openDeleteDialog, quotePrices });
 const costProfile = initCostProfile({ el, calculate, money, api, getUser: () => user, key: () => 'kroma-costs-v1:' + (user?.email || 'guest') });
 const inventory = initInventory({ api, getUser: () => user, openDeleteDialog });
 const administration = typeof initAdministration === 'function' ?

@@ -14,7 +14,7 @@ A calculadora também pode ser usada sem conta. Os cálculos feitos nessa condi�
 
 Informe peso, tempo, mão de obra e custos adicionais para uma peça. A reserva para falhas incide apenas sobre filamento, energia e hora de máquina. Mão de obra e demais custos adicionais entram depois da reserva. O preço base é o custo unitário dividido por 1 menos a margem. Para preservar a margem sobre o valor recebido, o preço sugerido é o preço base mais a taxa fixa por unidade, dividido por 1 menos a taxa percentual de venda. Os dois preços são arredondados para cima em centavos.
 
-A Shopee e o Mercado Livre têm condições de cobrança variáveis. Informe manualmente as taxas aplicáveis; elas não são obtidas automaticamente das plataformas e custos de frete devem ser considerados conforme o anúncio. O último valor informado é guardado por canal neste navegador.
+A aba Taxas reúne tabelas de referência para Shopee, Mercado Livre e TikTok Shop. Confira os valores do seu anúncio e digite a comissão e a tarifa por peça na calculadora. A consulta não preenche campos. Os orçamentos salvos mantêm as taxas usadas.
 
 O histórico permite buscar, filtrar, editar e duplicar. Editar substitui o registro anterior; use duplicar para conservar uma cópia.
 

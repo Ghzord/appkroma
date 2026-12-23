@@ -1,6 +1,6 @@
 ﻿'use strict';
 
-function initQuotes({ el, api, getUser, records, render, money, savedQuantity, orderTotal, storage, openDeleteDialog }) {
+function initQuotes({ el, api, getUser, records, render, money, savedQuantity, orderTotal, storage, openDeleteDialog, quotePrices }) {
   const dialog = el('quote-dialog'), form = el('quote-form'), fields = form.elements;
   const folderDialog = el('folder-dialog'), folderForm = el('folder-form');
   const keys = ['customer','documentId','whatsapp','email','notes','folder'];
@@ -110,7 +110,7 @@ function initQuotes({ el, api, getUser, records, render, money, savedQuantity, o
     el('quote-heading').textContent = selected === null ? 'Todos os orçamentos' : selected || 'Sem pasta';
     el('quote-count').textContent = all.length;
     return all.filter(item => (selected === null || folderName(item) === selected) &&
-      (!channel || (item.market || 'Venda direta') === channel) &&
+      (!channel || quotePrices(item).some(([name]) => name === channel)) &&
       normalize([item.values.name,item.values.customer,'#' + number(item),item.values.material].join(' ')).includes(query));
   }
   async function loadFolders() {

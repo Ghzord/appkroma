@@ -12,6 +12,7 @@ function initProducts({ api, getUser, openDeleteDialog }) {
   const cancel = form.querySelector('[type=reset]');
   const key = 'kroma-products-v1';
   const numeric = ['height', 'width', 'depth', 'weight', 'price'];
+  const optionalPrices = { shopeePrice: 'Shopee', mlPrice: 'Mercado Livre', b2bPrice: 'Empresa (B2B)' };
   const filter = document.getElementById('category-filter');
   const deleteCategory = document.getElementById('category-delete');
   function updateDeleteButton() {
@@ -100,6 +101,7 @@ function initProducts({ api, getUser, openDeleteDialog }) {
     form.reset();
     editing = id;
     for (const field of ['product', 'code', 'notes', ...numeric]) fields[field].value = data[field];
+    for (const field of Object.keys(optionalPrices)) fields[field].value = data[field] ?? '';
     fields.category.value = data.category || '';
     [fields.days.value, fields.hours.value, fields.minutes.value] = duration(data.hours);
     showPhoto(data.photo);
@@ -146,7 +148,18 @@ function initProducts({ api, getUser, openDeleteDialog }) {
       const title = document.createElement('div');
       heading.append(title);
       title.append(add('p', 'Código ' + d.code), add('h2', d.product));
-      add('strong', currency.format(d.price));
+      const prices = add('dl', '');
+      prices.className = 'catalog-prices';
+      for (const [field, label] of Object.entries({ price: 'Venda direta', ...optionalPrices })) {
+        if (!Number.isFinite(d[field])) continue;
+        const channel = document.createElement('dt');
+        channel.dataset.channel = field;
+        channel.append(platformLabel(label));
+        const value = document.createElement('dd');
+        value.dataset.channel = field;
+        value.textContent = currency.format(d[field]);
+        prices.append(channel, value);
+      }
       add('p', [d.height, d.width, d.depth].map(number).join(' × ') + ' cm (A × L × P)');
       const time = duration(d.hours).map((n, i) => n ? n + [' d', ' h', ' min'][i] : '').filter(Boolean).join(' ');
       add('p', number(d.weight) + ' g · ' + time + ' de impressão');
@@ -251,6 +264,9 @@ function initProducts({ api, getUser, openDeleteDialog }) {
       hours: minutes / 60, category: fields.category.value,
       notes: fields.notes.value.trim(), photo: preview.getAttribute('src') || '' };
     for (const name of numeric) data[name] = fields[name].valueAsNumber;
+    for (const name of Object.keys(optionalPrices)) {
+      if (fields[name].value !== '') data[name] = fields[name].valueAsNumber;
+    }
     change(editing, data);
   };
   search.oninput = render;

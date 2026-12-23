@@ -1067,9 +1067,20 @@ a:focus-visible, button:focus-visible {
 #product-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
 #product-list article { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; margin: 0; }
 #product-list p { white-space: pre-wrap; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-#product-list strong { font-size: 21px; color: var(--accent); }
+.product-prices { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.product-prices legend { padding: 0 6px; font-weight: 700; color: var(--accent); }
+.product-prices .fields { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); }
+.catalog-prices { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0; padding: 12px 0; border-block: 1px solid var(--line); font-size: 14px; }
+.product-prices label, .catalog-prices [data-channel] { --dot: var(--accent); --ink-price: var(--accent); color: var(--ink-price); }
+.product-prices label:has([name="shopeePrice"]), .catalog-prices [data-channel="shopeePrice"] { --dot: #f36024; --ink-price: #b43c0a; }
+.product-prices label:has([name="mlPrice"]), .catalog-prices [data-channel="mlPrice"] { --dot: #efba00; --ink-price: #805900; }
+.product-prices label:has([name="b2bPrice"]), .catalog-prices [data-channel="b2bPrice"] { --dot: #3276ed; --ink-price: #2056bc; }
+.catalog-prices dt::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
+.product-prices label input { color: var(--ink-price); border-left: 4px solid var(--dot); background: color-mix(in srgb, var(--dot) 6%, white); }
+.product-prices label input:focus { outline-color: var(--dot); }
+.catalog-prices dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 #product-list .orders-actions { margin-top: auto; }
-:is(#catalogo,#estoque) img { width: 72px; height: 72px; flex: none; object-fit: contain; background: #f7f5fa; border-radius: 9px; }
+:is(#catalogo,#estoque) img:not(.platform-label img) { width: 72px; height: 72px; flex: none; object-fit: contain; background: #f7f5fa; border-radius: 9px; }
 :is(#catalogo,#estoque) .product-photo, #catalogo .category-row, #catalogo .product-heading { display: flex; align-items: center; gap: 12px; }
 :is(#catalogo,#estoque) .photo-picker {
   position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
@@ -1402,6 +1413,12 @@ html.custom-menus select:not([multiple]) {
 .quote-cover span { top: 10px; left: 14px; font-weight: 650; }
 .quote-cover b { left: 12px; bottom: 10px; background: white; padding: 3px 8px; border-radius: 14px; }
 #quote-list .history-item-info { padding: 0 16px; }
+.quote-channel-totals { margin: auto 16px 0; display: grid; gap: 9px; font-size: 14px; }
+.quote-channel-totals > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.quote-channel-totals div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.quote-channel-totals strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.quote-channel-totals div span:not(.platform-label)::before { content: ''; display: inline-block; margin-right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.quote-channel-totals .b2b span::before { background: #098574; }
 #quote-list .history-item-info p { margin: 5px 0; font-size: 13px; }
 #quote-list .history-item-info .quote-customer { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
 #quote-list .history-item-total { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: auto 16px 0; }
@@ -1433,3 +1450,64 @@ html.custom-menus select:not([multiple]) {
   #quote-print h2 { margin-top: 20pt; break-after: avoid; }
   #quote-print p { white-space: pre-wrap; }
 }
+.result-column .result { position: static; }
+.direct-hint, .sales-options > p { font-size: 14px; color: var(--muted); line-height: 1.5; margin: 6px 0 16px; }
+.sales-options { margin-top: 16px; padding: 20px; }
+.sales-options h3 { margin: 0; font-size: 18px; }
+#sales-panels { display: grid; gap: 10px; }
+.sales-panel { --channel: #c84520; border: 1px solid var(--line); border-radius: 13px; min-width: 0; }
+.sales-panel.ml { --channel: #dea300; }
+.sales-panel.tiktok { --channel: #df225b; }
+.platform-label { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.platform-label img { width: 19px; height: 19px; flex: none; object-fit: contain; border-radius: 4px; }
+.catalog-prices dt:has(.platform-label)::before { display: none; }
+select:has(option[data-logo="shopee"]:checked) { --platform-icon: url("shopee.png"); }
+select:has(option[data-logo="ml"]:checked) { --platform-icon: url("mercado-livre.png"); }
+select:has(option[data-logo="tiktok"]:checked) { --platform-icon: url("tiktok-shop.png"); }
+html.custom-menus select:has(option[data-logo]:checked) {
+  padding-left: 39px;
+  background-image: var(--platform-icon), linear-gradient(45deg,transparent 50%,#7141b6 50%),linear-gradient(135deg,#7141b6 50%,transparent 50%);
+  background-position: left 12px center, right 17px center, right 12px center;
+  background-size: 19px 19px, 5px 5px, 5px 5px;
+}
+.sales-options a { color: var(--accent); font-weight: 600; }
+.rate-guide, .rate-table p { color: var(--muted); font-size: 15px; line-height: 1.6; margin: 10px 0; }
+.rate-table { margin: 18px 0; padding: clamp(14px, 3vw, 28px); }
+.rate-table h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 21px; }
+.rate-table h2 img { flex: none; border-radius: 7px; object-fit: contain; }
+.seller-profiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+.seller-profiles button { border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; background: white; cursor: pointer; }
+.seller-profiles button:hover { background: var(--accent-soft); }
+.seller-profiles button[aria-pressed="true"] { background: var(--accent); color: white; border-color: var(--accent); }
+#shopee-person thead tr:first-child th:first-child { width: 30%; }
+#shopee-person thead tr:nth-child(2) th { width: auto; text-align: right; }
+#shopee-person :is(th, td) { padding-inline: clamp(2px, 1vw, 12px); }
+@media (max-width: 540px) {
+  #shopee-person :is(th, td) { font-size: 12px; padding-inline: 2px; }
+  .seller-profiles button { flex: 1 1 130px; padding: 9px 6px; font-size: 13px; }
+}
+.rate-table table { width: 100%; margin: 14px 0; border-spacing: 0; font-size: 15px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.rate-table :is(th,td) { text-align: right; padding: 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.rate-table th:first-child { text-align: left; width: 40%; }
+.rate-table thead { background: var(--accent-soft); color: var(--accent); }
+.rate-table tbody th { font-weight: 500; }
+.rate-table td { font-weight: 700; }
+.rate-table a { font-size: 14px; font-weight: 600; color: var(--accent); }
+@media (max-width: 580px) {
+  .rate-table :is(th,td) { padding: 10px 3px; font-size: 13px; }
+  .rate-table th:first-child { width: 35%; }
+}
+.sales-panel.b2b { --channel: #098574; }
+.sales-panel:has(:checked) { border-color: color-mix(in srgb, var(--channel) 60%, white); }
+.sales-panel .sales-toggle { display: flex; align-items: center; flex-wrap: wrap; cursor: pointer; gap: 8px; margin: 0; padding: 14px 12px; font-size: 15px; }
+.sales-toggle input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: var(--accent); margin: 0; cursor: pointer; }
+.sales-toggle i { width: 9px; height: 9px; background: var(--channel); border-radius: 50%; }
+.sales-toggle strong { margin-left: auto; color: var(--ink); }
+.sales-panel > div { padding: 0 12px 14px; }
+.sales-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.sales-fields label, .sales-override { font-size: 13px; }
+.sales-fields input { min-width: 0; padding: 10px 6px; }
+.sales-fields .input-wrap span { padding: 0 9px 0 0; }
+.sales-panel .sales-totals { font-size: 14px; gap: 9px; margin: 14px 0; }
+.sales-panel .sales-totals div { gap: 8px; flex-wrap: wrap; }
+.sales-panel .sales-totals .profit { border-top: 1px solid var(--line); padding-top: 10px; }

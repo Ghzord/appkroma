@@ -116,6 +116,9 @@ const staticFiles = new Map(Object.entries({
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/kroma-icon.svg': ['kroma-icon.svg', 'image/svg+xml'],
   '/studio.svg': ['studio.svg', 'image/svg+xml'],
+  '/shopee.png': ['shopee.png', 'image/png'],
+  '/mercado-livre.png': ['mercado-livre.png', 'image/png'],
+  '/tiktok-shop.png': ['tiktok-shop.png', 'image/png'],
   '/uicons-regular-rounded.css': ['uicons-regular-rounded.css', 'text/css; charset=utf-8'],
   '/uicons-regular-rounded.woff2': ['uicons-regular-rounded.woff2', 'font/woff2']
 }));
@@ -222,8 +225,9 @@ async function authenticate(req, res, register) {
   reply(res, register ? 201 : 200, { user: publicUser(user) });
 }
 
-const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor', 'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other', 'printer-watts', 'energy-rate', 'city', 'provider', 'printer', 'material', 'customer', 'documentId', 'whatsapp', 'email', 'notes', 'folder'];
-const markets = ['Venda direta', 'Shopee', 'Mercado Livre'];
+const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor', 'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other', 'printer-watts', 'energy-rate', 'city', 'provider', 'printer', 'material', 'customer', 'documentId', 'whatsapp', 'email', 'notes', 'folder', 'directMargin', 'directFailure', 'directPrice',
+      'directUnitPrice', 'shopeeUnitPrice', 'shopeeSettings', 'mlUnitPrice', 'mlSettings', 'tiktokUnitPrice', 'tiktokSettings', 'b2bUnitPrice', 'b2bSettings'];
+const markets = ['Venda direta', 'Shopee', 'Mercado Livre', 'TikTok Shop', 'B2B'];
 
 function calculation(body, id, date) {
   const { values, market = 'Venda direta', extras, price, cost } = body || {};
@@ -630,6 +634,8 @@ async function api(req, res, path) {
     }
     if (!data || data.kind || typeof data.product !== 'string' || !data.product.trim() || typeof data.code !== 'string' ||
         !data.code.trim() || typeof data.notes !== 'string' || typeof data.photo !== 'string' ||
+        !['shopeePrice','mlPrice','b2bPrice'].every(key =>
+          data[key] === undefined || (Number.isFinite(data[key]) && data[key] >= 0)) ||
         !['height','width','depth','weight','hours','price'].every(key =>
           Number.isFinite(data[key]) && (key === 'price' ? data[key] >= 0 : data[key] > 0))) {
       throw new RequestError(400, 'Confira os dados do produto.');

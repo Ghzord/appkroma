@@ -17,6 +17,7 @@
       <a class="nav" href="#pedidos"><i class="fi fi-rr-label" aria-hidden="true"></i>Pedidos</a>
       <span class="nav-section">Gestão</span>
       <a class="nav" href="#custos"><span class="nav-currency" aria-hidden="true">$</span>Custos</a>
+      <a class="nav" href="#taxas"><span class="nav-currency" aria-hidden="true">%</span>Taxas</a>
       <a class="nav" href="#administracao"><i class="fi fi-rr-chart-line-up" aria-hidden="true"></i>Administração</a>
     </nav>
     <div class="account-tools">
@@ -98,7 +99,7 @@
   </div>
   <button id="catalog-add" type="submit" class="button secondary" disabled>Adicionar da aba Custos</button>
   <p id="catalog-picker-status" role="status"></p>
-</form></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-percentage"></i></span><div><h3>Venda e margem</h3><p>Defina sua segurança e seu objetivo.</p></div></div><div class="marketplace-picker" aria-label="Canal de venda"><span>Canal de venda</span><div class="marketplace-buttons"><button type="button" class="marketplace shopee" data-market="Shopee" aria-pressed="false">Shopee</button><button type="button" class="marketplace ml" data-market="Mercado Livre" aria-pressed="false">Mercado Livre</button><button type="button" class="marketplace direct selected" data-market="Venda direta" aria-pressed="true">Venda direta</button></div><small>Informe as taxas do seu anúncio. O último valor informado fica salvo neste navegador para cada canal; confirme as condições na plataforma.</small></div><div class="fields three"><label>Reserva para falhas <div class="input-wrap"><input id="failure" type="number" min="0" step="any" value="10"><span>%</span></div><small>Só sobre filamento, energia e hora de máquina</small></label><label>Taxas de venda <div class="input-wrap"><input id="fees" type="number" min="0" step="any" value="0"><span>%</span></div><small>Comissão sobre o preço final de venda.</small></label><label>Margem de lucro <div class="input-wrap"><input id="margin" type="number" min="0" step="any" value="30"><span>%</span></div><small>Sobre o valor recebido após as taxas</small></label></div><label class="fixed-fee">Taxa fixa por unidade vendida <div class="input-wrap"><span>R$</span><input id="fixedFee" type="number" min="0" step="any" value="0"></div><small>Informe o valor aplicável ao anúncio, se houver.</small></label></div></div><div class="result-column"><div class="result card"><div class="result-top">
+</form></div><div class="card"><div class="card-title"><span class="icon" aria-hidden="true"><i class="fi fi-rr-percentage"></i></span><div><h3>Venda e margem</h3><p>Defina sua segurança e seu objetivo.</p></div></div><p class="direct-hint">Venda direta · sem comissão ou taxa fixa</p><div class="fields"><label>Reserva para falhas <div class="input-wrap"><input id="failure" type="number" min="0" step="any" value="10"><span>%</span></div><small>Só sobre filamento, energia e hora de máquina</small></label><label>Margem de lucro <div class="input-wrap"><input id="margin" type="number" min="0" step="any" value="30"><span>%</span></div><small>Sobre o valor recebido após as taxas</small></label></div></div></div><div class="result-column"><div class="result card"><div class="result-top">
   <div><div class="eyebrow">SEU RESULTADO</div><h2>Preço por peça</h2></div>
   <div class="summary-market"><span>Canal de venda</span><strong id="r-market" class="market-badge direct" aria-live="polite">Venda direta</strong></div>
 </div>
@@ -116,7 +117,13 @@
   <p class="price-note" id="price-note">Informe o peso e o preço do filamento para ver a sugestão.</p>
   <button type="button" class="button secondary" id="reset-price" hidden>Usar preço sugerido</button>
 </div>
-<div class="piece-total"><span id="piece-total-label">Total</span><strong id="piece-total-value">–</strong></div><div class="divider"></div><h3 class="result-detail-title">Custos e lucro do pedido</h3><div class="result-lines"><div><span>Filamento</span><b id="r-filament">R$ 0,00</b></div><div><span>Tempo total de impressão</span><b id="r-time">0 h 00 min</b></div><div><span>Energia</span><b id="r-energy">R$ 0,00</b></div><div><span>Hora de máquina</span><b id="r-machine">R$ 0,00</b></div><div><span>Custos adicionais</span><b id="r-extra">R$ 0,00</b></div><div id="extra-breakdown" class="extra-breakdown" aria-label="Detalhamento dos custos adicionais"></div><div><span>Reserva para falhas</span><b id="r-failure">R$ 0,00</b></div><div class="total"><span>Custo total do pedido</span><b id="r-cost">R$ 0,00</b></div><div><span>Taxas de venda</span><b id="r-fees">R$ 0,00</b></div><div class="profit"><span>Lucro estimado</span><b id="r-profit">R$ 0,00</b></div></div><div id="error" class="error" role="alert"></div><button class="button primary" id="save">Salvar orçamento</button><p class="save-note" id="save-note">Entre para salvar o histórico na sua conta.</p></div><div class="tip"><span class="tip-icon" aria-hidden="true"><i class="fi fi-rr-bulb"></i></span><p><b>Uma dica para você</b><br>Revise suas taxas e custos periodicamente para manter seus preços atualizados.</p></div></div></div></section><section id="history" data-page-title="Histórico" hidden>
+<div class="piece-total"><span id="piece-total-label">Total</span><strong id="piece-total-value">–</strong></div><div class="divider"></div><h3 class="result-detail-title">Custos e lucro do pedido</h3><div class="result-lines"><div><span>Filamento</span><b id="r-filament">R$ 0,00</b></div><div><span>Tempo total de impressão</span><b id="r-time">0 h 00 min</b></div><div><span>Energia</span><b id="r-energy">R$ 0,00</b></div><div><span>Hora de máquina</span><b id="r-machine">R$ 0,00</b></div><div><span>Custos adicionais</span><b id="r-extra">R$ 0,00</b></div><div id="extra-breakdown" class="extra-breakdown" aria-label="Detalhamento dos custos adicionais"></div><div><span>Reserva para falhas</span><b id="r-failure">R$ 0,00</b></div><div class="total"><span>Custo total do pedido</span><b id="r-cost">R$ 0,00</b></div><div class="profit"><span>Lucro estimado</span><b id="r-profit">R$ 0,00</b></div></div><div id="error" class="error" role="alert"></div><button class="button primary" id="save">Salvar orçamento</button><p class="save-note" id="save-note">Entre para salvar o histórico na sua conta.</p></div>
+<section class="card sales-options" aria-labelledby="sales-options-title">
+<h3 id="sales-options-title">Outros canais de venda</h3>
+<p>Ative os canais sem alterar a venda direta. Os ajustes de taxas aqui valem para este orçamento. <a href="#taxas">Consultar tabela de taxas</a></p>
+<div id="sales-panels"></div>
+</section>
+<div class="tip"><span class="tip-icon" aria-hidden="true"><i class="fi fi-rr-bulb"></i></span><p><b>Uma dica para você</b><br>Revise suas taxas e custos periodicamente para manter seus preços atualizados.</p></div></div></div></section><section id="history" data-page-title="Histórico" hidden>
   <div class="heading">
     <div><div class="eyebrow"><span></span> SEUS REGISTROS</div><h1>Histórico de cálculos<span>.</span></h1><p id="history-description"></p></div>
     <button class="button secondary" id="new"><i class="fi fi-rr-plus" aria-hidden="true"></i> Novo cálculo</button>
@@ -125,7 +132,7 @@
     <div class="history-head"><h2>Seus cálculos</h2><span id="count"></span></div>
     <div class="history-filters">
       <label>Buscar produto<input id="history-search" type="search" placeholder="Nome do produto"></label>
-      <label>Canal<select id="history-market"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>Venda direta</option></select></label>
+      <label>Canal<select id="history-market"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>TikTok Shop</option><option>Venda direta</option><option>B2B</option></select></label>
     </div><div class="history-transfer">
   <button id="export-local" class="button secondary" hidden>Exportar histórico local</button>
   <button id="export-account" class="button secondary" hidden>Exportar histórico da conta</button>
@@ -146,7 +153,7 @@
     <div class="quote-main">
       <div class="quote-search">
         <input id="quote-search" type="search" aria-label="Pesquisar orçamentos" placeholder="Buscar por cliente, peça ou número">
-        <select id="quote-market" class="filament-select" aria-label="Canal de venda"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>Venda direta</option></select>
+        <select id="quote-market" class="filament-select" aria-label="Canal de venda"><option value="">Todos os canais</option><option>Shopee</option><option>Mercado Livre</option><option>TikTok Shop</option><option>Venda direta</option><option>B2B</option></select>
         <button class="button primary" id="new-quote">+ Novo orçamento</button>
       </div>
       <div class="history-head"><h2 id="quote-heading">Todos os orçamentos</h2><span id="quote-results"></span></div>
@@ -314,6 +321,81 @@
     </div>
   </div>
 </section>
+<section id="taxas" data-page-title="Taxas" hidden>
+  <div class="heading">
+    <div><h1>Taxas<span>.</span></h1></div>
+    <a class="button secondary" href="#calc">Voltar à calculadora</a>
+  </div>
+  <p class="rate-guide">Localize o preço de venda do item ou o tipo de anúncio. Digite a comissão e a taxa por peça na calculadora. Se o preço sugerido mudar de faixa, confira a taxa novamente.</p>
+  <article class="card rate-table shopee">
+    <h2><img src="shopee.png" width="32" height="32" alt="">Shopee</h2>
+    <div class="seller-profiles" role="group" aria-label="Cadastro da loja na Shopee">
+      <button type="button" aria-pressed="true" aria-controls="shopee-company">MEI e demais CNPJs</button>
+      <button type="button" aria-pressed="false" aria-controls="shopee-person">Pessoa física (CPF)</button>
+    </div>
+    <div id="shopee-company">
+    <p>Se a loja usa o CNPJ do MEI, siga esta tabela. As mesmas taxas valem para os demais CNPJs, sem o adicional por volume de pedidos do CPF.</p>
+    <table aria-label="Taxas da Shopee para MEI e demais CNPJs">
+      <thead><tr><th>Preço do item</th><th>Comissão</th><th>Taxa por peça</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Abaixo de R$ 9</th><td>20%</td><td>50% do preço</td></tr>
+        <tr><th scope="row">R$ 9 a R$ 79,99</th><td>20%</td><td>R$ 4,50</td></tr>
+        <tr><th scope="row">R$ 80 a R$ 99,99</th><td>14%</td><td>R$ 16,00</td></tr>
+        <tr><th scope="row">R$ 100 a R$ 199,99</th><td>14%</td><td>R$ 20,00</td></tr>
+        <tr><th scope="row">R$ 200 ou mais</th><td>14%</td><td>R$ 26,00</td></tr>
+      </tbody>
+    </table>
+    <p>Abaixo de R$ 9, a cobrança total equivale a 70%. Para simular essa faixa, digite 70% e R$ 0 de taxa fixa.</p>
+    </div>
+    <div id="shopee-person" hidden>
+      <p>Use o número de pedidos dos últimos 90 dias. Acima de 450 pedidos, a coluna da direita já inclui o adicional de R$ 3 por peça.</p>
+      <table aria-label="Taxas da Shopee para CPF por volume de pedidos em 90 dias">
+        <thead>
+          <tr><th rowspan="2" scope="col">Preço do item</th><th rowspan="2" scope="col">Comissão</th><th colspan="2" scope="colgroup">Taxa por peça</th></tr>
+          <tr><th scope="col">Até 450 pedidos</th><th scope="col">Mais de 450</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Abaixo de R$ 12</th><td>20%</td><td colspan="2">Regressiva</td></tr>
+          <tr><th scope="row">R$ 12 a R$ 79,99</th><td>20%</td><td>R$ 4,50</td><td>R$ 7,50</td></tr>
+          <tr><th scope="row">R$ 80 a R$ 99,99</th><td>14%</td><td>R$ 16,00</td><td>R$ 19,00</td></tr>
+          <tr><th scope="row">R$ 100 a R$ 199,99</th><td>14%</td><td>R$ 20,00</td><td>R$ 23,00</td></tr>
+          <tr><th scope="row">R$ 200 ou mais</th><td>14%</td><td>R$ 26,00</td><td>R$ 29,00</td></tr>
+        </tbody>
+      </table>
+      <p>Abaixo de R$ 12, a taxa por peça diminui conforme o preço. Confira o valor no detalhe do pedido antes de preencher a calculadora.</p>
+    </div>
+    <a href="https://seller.shopee.com.br/edu/article/26839" target="_blank" rel="noopener noreferrer">Central da Shopee ↗</a> ·
+    <a href="https://sanchesia.com.br/blog/taxas-shopee-2026/" target="_blank" rel="noopener noreferrer">Faixas de preço ↗</a> ·
+    <a href="https://www.appaltum.com.br/blog/shopee-cpf-ou-cnpj" target="_blank" rel="noopener noreferrer">CPF, MEI e CNPJ ↗</a>
+  </article>
+  <article class="card rate-table ml">
+    <h2><img src="mercado-livre.png" width="32" height="32" alt="">Mercado Livre</h2>
+    <p>A comissão varia com a categoria do produto e o tipo de anúncio.</p>
+    <table aria-label="Tarifas do Mercado Livre">
+      <thead><tr><th>Anúncio</th><th>Comissão</th><th>Custo fixo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Clássico</th><td>10% a 14%</td><td>Variável</td></tr>
+        <tr><th scope="row">Premium</th><td>15% a 19%</td><td>Variável</td></tr>
+      </tbody>
+    </table>
+    <p>Confira o valor exato no anúncio. O custo fixo depende do preço, da logística e da modalidade de envio.</p>
+    <a href="https://vendedores.mercadolivre.com.br/nota/como-funcionam-as-taxas-do-mercado-livre?guideKeyId=GE70&amp;moduleKeyId=MO332" target="_blank" rel="noopener noreferrer">Tarifas do Mercado Livre ↗</a> ·
+    <a href="https://developers.mercadolivre.com.br/pt_br/servicos-gerenciamento-de-contatos/comissao-por-vender" target="_blank" rel="noopener noreferrer">Regras de custo fixo ↗</a>
+  </article>
+  <article class="card rate-table tiktok">
+    <h2><img src="tiktok-shop.png" width="32" height="32" alt="">TikTok Shop</h2>
+    <p>Use o preço após os descontos do vendedor, sem descontar cupons da plataforma. Regras de 15 de julho de 2026.</p>
+    <table aria-label="Tarifas do TikTok Shop">
+      <thead><tr><th>Preço do item</th><th>Comissão</th><th>Taxa por peça</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Abaixo de R$ 50</th><td>10%</td><td>R$ 4,00</td></tr>
+        <tr><th scope="row">R$ 50 ou mais</th><td>6%</td><td>R$ 6,00</td></tr>
+      </tbody>
+    </table>
+    <a href="https://seller-br.tiktok.com/university/essay?knowledge_id=24428156307201" target="_blank" rel="noopener noreferrer">Tarifas do TikTok Shop ↗</a>
+  </article>
+  <p class="rate-guide">Tabela de consulta manual. Confirme as condições da sua conta antes de anunciar. Frete, campanhas, afiliados e isenções podem mudar o valor recebido.</p>
+</section>
 <section id="custos" data-page-title="Custos" hidden>
   <div class="heading">
     <div><h1>Custos adicionais</h1><p>Cadastre os insumos que você usa na calculadora.</p></div>
@@ -415,7 +497,15 @@
           <small>1 dia equivale a 24 horas</small>
         </div>
       </div>
-      <label>Valor (R$)<input type="number" name="price" required min="0" step="0.01"></label>
+      <fieldset class="product-prices">
+        <legend>Valores de venda (R$)</legend>
+        <div class="fields">
+          <label>Venda direta<input type="number" name="price" required min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+          <label>Shopee<input type="number" name="shopeePrice" min="0" step="0.01" inputmode="decimal" placeholder="Opcional"></label>
+          <label>Mercado Livre<input type="number" name="mlPrice" min="0" step="0.01" inputmode="decimal" placeholder="Opcional"></label>
+          <label>Empresa (B2B)<input type="number" name="b2bPrice" min="0" step="0.01" inputmode="decimal" placeholder="Opcional"></label>
+        </div>
+      </fieldset>
       <label>Observações<textarea name="notes" rows="3" maxlength="2000" placeholder="Cores, materiais ou detalhes da peça"></textarea></label>
       <p class="error" role="alert"></p>
       <div class="orders-actions"><button class="button primary">Adicionar produto</button><button type="reset" class="button secondary" hidden>Cancelar</button></div>
@@ -539,6 +629,8 @@
 </footer></div></main><dialog id="quote-dialog" class="filament-dialog" aria-labelledby="quote-title">
   <form id="quote-form" class="filament-form">
     <div class="orders-heading"><h2 id="quote-title">Salvar orçamento</h2><button class="filament-action" type="button" data-dismiss aria-label="Fechar">×</button></div>
+    <small id="quote-channels"></small>
+    <label id="quote-pdf-field" hidden>Preço exibido no PDF<select id="quote-pdf-channel" class="filament-select"></select></label>
     <p>Os dados do cliente são opcionais e aparecem no PDF.</p>
     <label>Nome do cliente<input name="customer" maxlength="120" autocomplete="off" placeholder="Ex.: Maria Souza ou Padaria Pão Quente"></label>
     <div class="fields">
@@ -549,7 +641,7 @@
     <label>Observações<textarea name="notes" rows="3" maxlength="500" placeholder="Ex.: Cores, prazo e condições de entrega"></textarea></label>
     <div class="quote-folder-row"><label>Pasta<select name="folder" class="filament-select"></select></label><button type="button" id="quote-new-folder" class="button secondary">+ Nova pasta</button></div>
     <p class="error" id="quote-error" role="alert"></p>
-    <div class="filament-dialog-actions"><button type="button" class="button secondary" data-dismiss>Cancelar</button><button class="button primary" id="quote-submit">Salvar orçamento</button></div>
+    <div class="filament-dialog-actions"><button type="button" class="button secondary" data-dismiss>Cancelar</button><button type="submit" class="button primary" id="quote-submit">Salvar orçamento</button></div>
   </form>
 </dialog>
 <dialog id="folder-dialog" class="filament-dialog" aria-labelledby="folder-title">

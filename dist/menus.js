@@ -59,7 +59,9 @@
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', String(option.selected));
       item.setAttribute('aria-disabled', String(option.disabled));
-      item.textContent = option.label;
+      if (['history-market', 'quote-market', 'quote-pdf-channel'].includes(select.id)) {
+        item.append(platformLabel(option.label));
+      } else item.textContent = option.label;
       menu.append(item);
     }
     select.setAttribute('aria-expanded', 'true');

@@ -39,18 +39,19 @@ async function connectSupabase(config) {
   }
 
   function record(row) {
-    return { ...row.data, id: row.id, date: row.calculated_at };
+    return { ...row.data, market: ['B2B', 'TikTok Shop'].includes(row.data.saleType) ? row.data.saleType : row.data.market, id: row.id, date: row.calculated_at };
   }
 
   function calculation(input) {
     const { values, market = 'Venda direta', extras, price, cost } = input || {};
     const fields = ['name', 'weight', 'filament', 'days', 'hours', 'minutes', 'machine', 'labor',
-      'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other', 'printer-watts', 'energy-rate', 'city', 'provider', 'printer', 'material', 'customer', 'documentId', 'whatsapp', 'email', 'notes', 'folder'];
+      'failure', 'fees', 'fixedFee', 'margin', 'priceOverride', 'quantity', 'setupCost', 'laborScope', 'other', 'printer-watts', 'energy-rate', 'city', 'provider', 'printer', 'material', 'customer', 'documentId', 'whatsapp', 'email', 'notes', 'folder', 'directMargin', 'directFailure', 'directPrice',
+      'directUnitPrice', 'shopeeUnitPrice', 'shopeeSettings', 'mlUnitPrice', 'mlSettings', 'tiktokUnitPrice', 'tiktokSettings', 'b2bUnitPrice', 'b2bSettings'];
     const validValue = value => (typeof value === 'string' && value.length <= 500) || Number.isFinite(value);
     if (!values || typeof values !== 'object' || Array.isArray(values) ||
       (values.name !== undefined && typeof values.name !== 'string') ||
       (values.laborScope !== undefined && !['unit', 'order'].includes(values.laborScope)) ||
-      !['Venda direta', 'Shopee', 'Mercado Livre'].includes(market) ||
+      !['Venda direta', 'Shopee', 'Mercado Livre', 'TikTok Shop', 'B2B'].includes(market) ||
       !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0 ||
       (extras !== undefined && (!Array.isArray(extras) || extras.length > 200 ||
         extras.some(item => typeof item?.name !== 'string' || item.name.length > 500 ||
@@ -63,7 +64,9 @@ async function connectSupabase(config) {
       if (!validValue(values[field])) throw new Error('Há dados inválidos no cálculo.');
       clean[field] = values[field];
     }
-    return { values: clean, market, extras, price, cost };
+    // Mantém compatibilidade com a restrição de canais do banco.
+    const channel = ['B2B', 'TikTok Shop'].includes(market) ? { market: 'Venda direta', saleType: market } : { market };
+    return { values: clean, ...channel, extras, price, cost };
   }
 
   async function list(owner) {
