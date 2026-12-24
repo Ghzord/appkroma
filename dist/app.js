@@ -42,7 +42,9 @@ function initSalesPanels() {
     card.innerHTML = `<label class="sales-toggle"><input type="checkbox" aria-controls="sales-${style}"><strong></strong></label>
       <div id="sales-${style}" hidden>
         <div class="sales-fields">${wholesale ? field('failure','Reserva para falhas','%') + field('margin','Margem de lucro','%') :
-          field('fees','Taxa de venda','%') + field('fixedFee','Taxa fixa por peça','R$')}</div>
+          field('fees','Taxa de venda','%') + field('fixedFee','Taxa fixa por peça','R$') +
+          field('margin','Margem de lucro','%')}</div>
+        ${wholesale ? '' : '<small>Em branco, usa o preço da venda direta antes das taxas.</small>'}
         <label class="sales-override" hidden>Preço manual por peça (R$)<input type="number" min="0.01" step="0.01" placeholder="Automático"></label>
         <p role="alert" class="error"></p><div class="sales-totals result-lines" aria-live="polite"></div>
       </div>`;
@@ -85,6 +87,23 @@ function snapshotPrices() {
   return values;
 }
 
+function quoteMargin(item, name) {
+  const values = item.values;
+  const direct = name === 'Venda direta';
+  const primary = item.market === name;
+  const saved = values[channelKeys[name] + 'Settings'];
+  let config = primary ? values : {};
+  if (saved) {
+    try { config = JSON.parse(saved) || {}; } catch { return 'Margem indisponível'; }
+  }
+  const inherited = direct || (name !== 'B2B' && (config.margin == null || config.margin === ''));
+  const margin = inherited ? values.directMargin ?? values.margin : config.margin;
+  const directPrice = values.directPrice || (item.market === 'Venda direta' && values.priceOverride);
+  const manual = config.override || (primary && values.priceOverride) || (inherited && directPrice);
+  if (margin == null || margin === '' || !Number.isFinite(Number(margin))) return 'Margem indisponível';
+  return 'Margem definida: ' + Number(margin).toLocaleString('pt-BR') + '%' + (manual ? ' · Preço manual' : '');
+}
+
 function resetSalesPanels(item) {
   const saved = savedRates();
   editingMarket = item?.market || 'Venda direta';
@@ -98,15 +117,19 @@ function resetSalesPanels(item) {
     }
     panel.toggle.checked = active;
     panel.body.hidden = !active;
-    for (const input of panel.inputs) input.value = config?.[input.name] ?? (panel.wholesale ? el(input.name).value : 0);
+    for (const input of panel.inputs) {
+      const optionalMargin = !panel.wholesale && input.name === 'margin';
+      input.value = optionalMargin ? (active && item.values[key + 'Settings'] ? config?.margin ?? '' : '') :
+        config?.[input.name] ?? (panel.wholesale ? el(input.name).value : 0);
+    }
     panel.override.value = active ? config?.override ?? (primary ? priceText().replace(',', '.') : '') : '';
     panel.override.parentElement.hidden = !panel.override.value;
     if (primary) {
       priceEditor.value = '';
       if (panel.wholesale) {
         el('failure').value = item.values.directFailure ?? 10;
-        el('margin').value = item.values.directMargin ?? 30;
       }
+      el('margin').value = item.values.directMargin ?? (panel.wholesale ? 30 : item.values.margin ?? 30);
       if (item.values.directPrice) priceEditor.value = item.values.directPrice;
     }
   }
@@ -125,15 +148,16 @@ function calculateChannels(printingCost, extra, count) {
     const margin = Number(config.margin || 0) / 100;
     const reserve = wholesale ? printingCost * Number(config.failure) / 100 : 0;
     const cost = wholesale ? printingCost + reserve + extra : result.cost * count;
-    // Cada canal parte da venda direta ou do custo B2B, sem alterar o resumo.
-    const target = wholesale ? roundUp(cost / count / (1 - margin)) : result.price;
+    const inherit = !wholesale && config.margin === '';
+    if (!wholesale) inputs.find(input => input.name === 'margin').placeholder = manualPrice() === null ? el('margin').value : 'Manual';
+    const target = inherit ? result.price : roundUp((wholesale ? cost / count : result.cost) / (1 - margin));
     const price = override.value ? override.valueAsNumber : platformPrice(target, rate, fixed);
     const total = orderTotal(price, count);
     const commission = total * rate;
     const fees = commission + fixed * count;
     const summary = card.querySelector('.sales-totals');
     summary.replaceChildren();
-    const invalid = inputs.some(i => !i.value || !i.validity.valid) || !override.validity.valid ||
+    const invalid = inputs.some(i => !i.validity.valid || (!i.value && !(inherit && i.name === 'margin'))) || !override.validity.valid ||
       margin >= 1 || rate >= 1 || !Number.isFinite(total + cost + fees);
     const error = card.querySelector('.error');
     error.textContent = !result.valid ? 'Confira os dados da peça.' : invalid ?
@@ -680,7 +704,9 @@ function render() {
         const label = platformLabel(name);
         const value = document.createElement('strong');
         value.textContent = money(orderTotal(price, quantity));
-        line.append(label, value);
+        const margin = document.createElement('small');
+        margin.textContent = quoteMargin(item, name);
+        line.append(label, value, margin);
         total.append(line);
       }
     }
@@ -836,6 +862,7 @@ function buildQuoteEntry() {
     values.directFailure = values.failure;
     if (manualPrice() !== null) values.directPrice = String(manualPrice());
     Object.assign(values, panel.values());
+    if (values.margin === '') values.margin = values.directMargin;
     if (panel.override.value) values.priceOverride = panel.override.value;
   } else if (manualPrice() !== null) values.priceOverride = String(manualPrice());
   return { values, market: channel, extras: extras(), price: selected.price, cost: selected.cost };
