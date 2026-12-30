@@ -634,7 +634,7 @@ async function api(req, res, path) {
     }
     if (!data || data.kind || typeof data.product !== 'string' || !data.product.trim() || typeof data.code !== 'string' ||
         !data.code.trim() || typeof data.notes !== 'string' || typeof data.photo !== 'string' ||
-        !['shopeePrice','mlPrice','b2bPrice'].every(key =>
+        !['shopeePrice','mlPrice','tiktokPrice','b2bPrice'].every(key =>
           data[key] === undefined || (Number.isFinite(data[key]) && data[key] >= 0)) ||
         !['height','width','depth','weight','hours','price'].every(key =>
           Number.isFinite(data[key]) && (key === 'price' ? data[key] >= 0 : data[key] > 0))) {

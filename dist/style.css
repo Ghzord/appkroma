@@ -1074,6 +1074,7 @@ a:focus-visible, button:focus-visible {
 .product-prices label, .catalog-prices [data-channel] { --dot: var(--accent); --ink-price: var(--accent); color: var(--ink-price); }
 .product-prices label:has([name="shopeePrice"]), .catalog-prices [data-channel="shopeePrice"] { --dot: #f36024; --ink-price: #b43c0a; }
 .product-prices label:has([name="mlPrice"]), .catalog-prices [data-channel="mlPrice"] { --dot: #efba00; --ink-price: #805900; }
+.product-prices label:has([name="tiktokPrice"]), .catalog-prices [data-channel="tiktokPrice"] { --dot: #ed2258; --ink-price: #ad1642; }
 .product-prices label:has([name="b2bPrice"]), .catalog-prices [data-channel="b2bPrice"] { --dot: #3276ed; --ink-price: #2056bc; }
 .catalog-prices dt::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
 .product-prices label input { color: var(--ink-price); border-left: 4px solid var(--dot); background: color-mix(in srgb, var(--dot) 6%, white); }

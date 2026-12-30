@@ -12,7 +12,7 @@ function initProducts({ api, getUser, openDeleteDialog }) {
   const cancel = form.querySelector('[type=reset]');
   const key = 'kroma-products-v1';
   const numeric = ['height', 'width', 'depth', 'weight', 'price'];
-  const optionalPrices = { shopeePrice: 'Shopee', mlPrice: 'Mercado Livre', b2bPrice: 'Empresa (B2B)' };
+  const optionalPrices = { shopeePrice: 'Shopee', mlPrice: 'Mercado Livre', tiktokPrice: 'TikTok Shop', b2bPrice: 'Empresa (B2B)' };
   const filter = document.getElementById('category-filter');
   const deleteCategory = document.getElementById('category-delete');
   function updateDeleteButton() {
