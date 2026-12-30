@@ -1,6 +1,6 @@
 ﻿'use strict';
 
-async function connectSupabase(config) {
+async function connectSupabase(config, recoveryTokens) {
   if (!window.supabase) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -14,6 +14,15 @@ async function connectSupabase(config) {
   }
 
   const client = window.supabase.createClient(config.url, config.key);
+  // Keep the emailed session separate from any account signed in on this device.
+  let recovery;
+  if (recoveryTokens?.access_token && recoveryTokens.refresh_token) {
+    const isolated = window.supabase.createClient(config.url, config.key, {
+      auth: { storageKey: 'kroma-recovery', persistSession: false, detectSessionInUrl: false, autoRefreshToken: false }
+    });
+    const result = await isolated.auth.setSession(recoveryTokens);
+    if (!result.error) recovery = isolated.auth;
+  }
   const table = () => client.from('kroma_calculations');
   const columns = 'id,calculated_at,data';
   const profile = account => account ? {
@@ -30,6 +39,7 @@ async function connectSupabase(config) {
       email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
       user_already_exists: 'Este e-mail já está cadastrado.',
       weak_password: 'Escolha uma senha mais forte.',
+      same_password: 'Escolha uma senha diferente da anterior.',
       over_email_send_rate_limit: 'Aguarde antes de solicitar outro e-mail.',
       over_request_rate_limit: 'Muitas tentativas. Aguarde e tente novamente.',
       PGRST205: 'A tabela de estoque ainda precisa ser configurada no Supabase.',
@@ -233,6 +243,21 @@ async function connectSupabase(config) {
   }
 
   return async function request(path, method, body, expectedUser) {
+    if (path === 'forgot-password') {
+      unwrap(await client.auth.resetPasswordForEmail(body.email.trim(), {
+        redirectTo: location.origin + location.pathname
+      }));
+      return {};
+    }
+    if (path === 'recovery-account') {
+      return recovery ? (await recovery.getUser()).data.user?.email : null;
+    }
+    if (path === 'reset-password') {
+      if (!recovery) throw new Error('Solicite um novo link de recuperação.');
+      unwrap(await recovery.updateUser({ password: body.password }));
+      recovery = null;
+      return {};
+    }
     if (path === 'session') {
       const { data, error } = await client.auth.getUser();
       if (error?.name === 'AuthSessionMissingError') return { user: null };

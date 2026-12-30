@@ -916,6 +916,41 @@ quoteForm.onsubmit = async event => {
 
 el('labor-scope').addEventListener('change', calculate);
 configureAuth('login-form', 'login-error', 'login');
+el('forgot-link').addEventListener('click', () => {
+  el('forgot-form').elements.email.value = el('login-form').elements.email.value;
+  el('forgot-status').textContent = '';
+});
+
+for (const action of ['forgot', 'reset']) {
+  const form = el(action + '-form');
+  const status = el(action + '-status');
+  const button = form.querySelector('button');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    status.textContent = '';
+    try {
+      if (!cloudRequest) throw new Error('A recuperação por e-mail precisa do Supabase.');
+      if (action === 'forgot') {
+        await api('forgot-password', 'POST', { email: form.elements.email.value });
+        status.textContent = 'Se o e-mail estiver cadastrado, você receberá um link. Confira também a pasta de spam.';
+      } else {
+        const password = form.elements.password.value;
+        if (password !== form.elements.confirmation.value) throw new Error('As senhas não coincidem.');
+        await api('reset-password', 'POST', { password });
+        form.reset();
+        form.hidden = true;
+        el('retry-reset').hidden = true;
+        status.textContent = 'Senha alterada com sucesso. Você já pode entrar com a nova senha.';
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 configureAuth('register-form', 'register-error', 'register');
 
 el('logout').onclick = async () => {
@@ -1538,13 +1573,30 @@ catalogPicker.onsubmit = event => {
 };
 
 async function start() {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const recovering = fragment.get('type') === 'recovery' || fragment.has('error_code');
+  if (recovering) window.history.replaceState(null, '', location.pathname + '#redefinir');
   let session = null;
   if (!serverAvailable) {
     accountStartupError = openServerMessage;
   } else {
     try {
       const { supabase } = await api('config');
-      if (supabase) cloudRequest = await connectSupabase(supabase);
+      if (supabase) {
+        cloudRequest = await connectSupabase(supabase, recovering && {
+          access_token: fragment.get('access_token'),
+          refresh_token: fragment.get('refresh_token')
+        });
+        el('forgot-link').hidden = false;
+        if (recovering) {
+          const email = await api('recovery-account');
+          if (email) {
+            el('reset-account').textContent = 'Defina uma nova senha para ' + email;
+            el('reset-form').hidden = false;
+            el('reset-status').textContent = '';
+          }
+        }
+      }
     } catch (error) {
       accountStartupError = error.message;
     }

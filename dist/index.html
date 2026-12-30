@@ -572,7 +572,34 @@
       <button class="button primary">Entrar</button>
       <p class="error" id="login-error" role="alert"></p>
     </form>
+    <p id="forgot-link" hidden><a href="#recuperar">Esqueci a senha</a></p>
     <p>Primeiro acesso? <a href="#cadastro">Criar conta</a></p>
+  </div>
+</section>
+<section id="recuperar" data-page-title="Recuperar senha" hidden>
+  <div class="card account-card">
+    <h1>Recuperar senha</h1>
+    <p>Informe o e-mail da sua conta para receber um link. Seus dados salvos serão mantidos.</p>
+    <form id="forgot-form" class="account-form">
+      <label>E-mail <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <button class="button primary">Enviar link de recuperação</button>
+      <p id="forgot-status" role="status"></p>
+    </form>
+    <p><a href="#entrar">Voltar para o login</a></p>
+  </div>
+</section>
+<section id="redefinir" data-page-title="Nova senha" hidden>
+  <div class="card account-card">
+    <h1>Nova senha</h1>
+    <p id="reset-account"></p>
+    <form id="reset-form" class="account-form" hidden>
+      <label>Nova senha <input name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><small>Use pelo menos 8 caracteres.</small></label>
+      <label>Confirme a nova senha <input name="confirmation" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+      <button class="button primary">Salvar nova senha</button>
+    </form>
+    <p id="reset-status" role="status">Link inválido ou expirado. Solicite outro link.</p>
+    <p id="retry-reset"><a href="#recuperar">Solicitar novo link</a></p>
+    <p><a href="#entrar">Voltar para o login</a></p>
   </div>
 </section>
 <section id="cadastro" data-page-title="Cadastro" hidden>

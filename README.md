@@ -44,6 +44,10 @@ Hospede o servidor atrás de HTTPS e configure `KROMA_SECURE_COOKIE=1`. Por padr
 
 ## Usar o Supabase
 
+Para **Esqueci a senha**, em **Authentication → URL Configuration**, configure a **Site URL** com o endereço público do app e inclua em **Redirect URLs** a URL exata de cada ambiente, com o caminho e sem o trecho iniciado por `#` (por exemplo, `http://127.0.0.1:3000/`). Mantenha `{{ .ConfirmationURL }}` no link do modelo de recuperação de senha. Configure o envio SMTP para os usuários em produção.
+
+Teste com uma conta de teste que tenha um orçamento salvo. Solicite o link em **Entrar → Esqueci a senha**, abra o e-mail, defina a nova senha e entre novamente. Confira se o orçamento continua disponível. A recuperação por e-mail atende às contas do Supabase. O servidor local sem Supabase não envia esses links.
+
 1. No SQL Editor do projeto, execute `supabase/migrations/20261203000100_kroma_calculations.sql`. A tabela usa Row Level Security para que cada conta só possa consultar e alterar seus próprios cálculos.
 2. Copie `.env.example` para `.env` e preencha a URL e a chave **Publishable** do projeto. Uma chave legada `anon` também funciona. A chave vai para o navegador, portanto não use `service_role` nem uma chave secreta.
 3. No Supabase, acesse **Authentication → Sign In / Providers → Email**. Mantenha o provedor de e-mail ativo, desative **Confirm email** e salve. Com isso, o cadastro já abre uma sessão e leva ao histórico.
